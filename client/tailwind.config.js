@@ -8,33 +8,50 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          blue: '#2563EB',
-          'blue-hover': '#1D4ED8',
-          'blue-soft': '#EFF6FF',
-          teal: '#14B8A6',
+        canvas: 'var(--bg-main)',
+        surface: 'var(--bg-surface)',
+        card: 'var(--bg-card)',
+        elevated: 'var(--bg-elevated)',
+        field: 'var(--bg-input)',
+        line: 'var(--border-color)',
+        'line-hover': 'var(--border-hover)',
+        ink: 'var(--text-primary)',
+        'ink-secondary': 'var(--text-secondary)',
+        'ink-muted': 'var(--text-muted)',
+        accent: {
+          DEFAULT: 'var(--brand-primary)',
+          hover: 'var(--brand-hover)',
+          ink: 'var(--brand-ink)',
+          soft: 'var(--brand-soft)',
+          border: 'var(--brand-border)',
         },
-        surface: {
-          main: '#FFFFFF',
-          secondary: '#F8FAFC',
-          card: '#FFFFFF',
-          dark: '#0B1220',
-          'dark-card': '#111C2E',
-          elevated: '#182438',
-          border: '#E2E8F0',
+        teal: 'var(--accent-teal)',
+        tone: {
+          'success-text': 'var(--status-success-text)',
+          'success-bg': 'var(--status-success-bg)',
+          'success-border': 'var(--status-success-border)',
+          'warning-text': 'var(--status-warning-text)',
+          'warning-bg': 'var(--status-warning-bg)',
+          'warning-border': 'var(--status-warning-border)',
+          'error-text': 'var(--status-error-text)',
+          'error-bg': 'var(--status-error-bg)',
+          'error-border': 'var(--status-error-border)',
         },
-        status: {
-          success: '#16A34A',
-          warning: '#F59E0B',
-          error: '#EF4444',
-          info: '#3B82F6',
-        }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace']
-      }
+        sans: ['Inter', 'Geist', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace'],
+      },
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0', transform: 'translateY(4px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        fadeIn: 'fadeIn 220ms ease-out',
+      },
     },
   },
   plugins: [],
-}
+};

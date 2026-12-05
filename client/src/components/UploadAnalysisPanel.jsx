@@ -1,28 +1,16 @@
 import { useState, useRef } from 'react';
-import { 
-  UploadCloud, 
-  FileText, 
-  Trash2, 
-  CheckCircle2, 
-  AlertCircle, 
-  ArrowRight, 
-  Plus, 
-  X, 
-  MapPin, 
-  DollarSign, 
-  Sparkles, 
-  Briefcase, 
-  Layers, 
-  HelpCircle,
-  Loader2
+import {
+  Loader2,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { PRESET_ROLES } from '../services/clientNlpEngine';
 
 const POPULAR_SUGGESTIONS = [
-  'React.js', 'Node.js', 'Express.js', 'TypeScript', 'JavaScript', 'Python', 
-  'Java', 'Spring Boot', 'SQL', 'PostgreSQL', 'MongoDB', 'Docker', 
-  'Kubernetes', 'AWS', 'Azure', 'GCP', 'GraphQL', 'RESTful APIs', 
-  'Microservices', 'Redux', 'TailwindCSS', 'Git', 'CI/CD Pipelines'
+  'React.js', 'Node.js', 'Express.js', 'TypeScript', 'JavaScript', 'Python',
+  'Java', 'Spring Boot', 'SQL', 'PostgreSQL', 'MongoDB', 'Docker',
+  'Kubernetes', 'AWS', 'Azure', 'GCP', 'GraphQL', 'RESTful APIs',
+  'Microservices', 'Redux', 'Tailwind CSS', 'Git', 'CI/CD Pipelines'
 ];
 
 export default function UploadAnalysisPanel({
@@ -42,22 +30,18 @@ export default function UploadAnalysisPanel({
   jobRequiredSkills,
   setJobRequiredSkills,
   preferences,
-  setPreferences
+  setPreferences,
 }) {
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'text'
   const [newSkillInput, setNewSkillInput] = useState('');
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
   const [fileError, setFileError] = useState(null);
   const [textError, setTextError] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
 
-  // ── Document-type signal detector ────────────────────────────────────────────
-  // Returns a human-readable error string if the text looks like a non-resume document,
-  // or null if it appears to be a valid resume/CV.
+  // Returns a human-readable error string if text looks like a non-resume document.
   const detectNonResumeDocument = (text) => {
-    const lower = text.toLowerCase();
-
-    // Strong rejection signals — clearly non-resume content
     const hardRejectPatterns = [
       { pattern: /\b(invoice|bill\s*no\.?|billing\s+address|amount\s+due|payment\s+due|total\s+amount|gst\s+number|tax\s+invoice|receipt\s+no)\b/i, label: 'invoice or bill' },
       { pattern: /\b(question\s+paper|exam\s+paper|answer\s+key|roll\s+no\.?|exam\s+instructions|time\s+allowed|maximum\s+marks|section\s+[a-z]:\s*(attempt|answer))\b/i, label: 'exam question paper' },
@@ -74,7 +58,6 @@ export default function UploadAnalysisPanel({
       }
     }
 
-    // Check for minimum resume-like signals in long enough text (>100 words)
     const wordCount = text.match(/\S+/g)?.length || 0;
     if (wordCount > 100) {
       const hasResumeSection = /\b(experience|education|skills|projects|summary|objective|work\s+history|employment|qualifications)\b/i.test(text);
@@ -89,10 +72,9 @@ export default function UploadAnalysisPanel({
       }
     }
 
-    return null; // passes validation
+    return null;
   };
 
-  // File Dropzone Handler
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     validateAndSetFile(file);
@@ -100,10 +82,17 @@ export default function UploadAnalysisPanel({
 
   const handleDragOver = (e) => {
     e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
+    setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     validateAndSetFile(file);
   };
@@ -113,7 +102,11 @@ export default function UploadAnalysisPanel({
     onClearAnalysisError?.();
     if (!file) return;
 
-    const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
+    const validTypes = [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/plain',
+    ];
     const validExts = ['.pdf', '.docx', '.txt'];
     const fileExt = '.' + file.name.split('.').pop().toLowerCase();
 
@@ -123,11 +116,10 @@ export default function UploadAnalysisPanel({
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      setFileError('File size exceeds the 10MB limit.');
+      setFileError('File size exceeds the 10 MB limit.');
       return;
     }
 
-    // For text files: read content and validate immediately
     if (file.type === 'text/plain' || fileExt === '.txt') {
       const reader = new FileReader();
       reader.onload = (evt) => {
@@ -142,7 +134,6 @@ export default function UploadAnalysisPanel({
       };
       reader.readAsText(file);
     } else {
-      // PDF/DOCX: server will validate content via isLikelyResumeText
       setSelectedFile(file);
       if (!resumeText) {
         setResumeText(`[Parsed from ${file.name}] Technical Profile and Experience`);
@@ -156,7 +147,6 @@ export default function UploadAnalysisPanel({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  // Preset Role Selection
   const handleSelectPreset = (idx) => {
     setSelectedPresetIndex(idx);
     if (idx >= 0 && idx < PRESET_ROLES.length) {
@@ -167,18 +157,17 @@ export default function UploadAnalysisPanel({
     }
   };
 
-  // Custom Skill Tag Management
   const handleAddSkill = (skillToAdd) => {
     const s = (skillToAdd || newSkillInput).trim();
     if (!s) return;
-    if (!jobRequiredSkills.some(existing => existing.toLowerCase() === s.toLowerCase())) {
+    if (!jobRequiredSkills.some((existing) => existing.toLowerCase() === s.toLowerCase())) {
       setJobRequiredSkills([...jobRequiredSkills, s]);
     }
     setNewSkillInput('');
   };
 
   const handleRemoveSkill = (skillToRemove) => {
-    setJobRequiredSkills(jobRequiredSkills.filter(s => s !== skillToRemove));
+    setJobRequiredSkills(jobRequiredSkills.filter((s) => s !== skillToRemove));
   };
 
   const handleKeyDownSkill = (e) => {
@@ -197,7 +186,6 @@ export default function UploadAnalysisPanel({
       else setFileError(message);
       return;
     }
-    // Validate pasted text for non-resume content
     if (!selectedFile && resumeText.trim()) {
       const docError = detectNonResumeDocument(resumeText);
       if (docError) {
@@ -216,59 +204,89 @@ export default function UploadAnalysisPanel({
   const handleReset = () => {
     handleRemoveFile();
     setResumeText('');
+    setTextError(null);
+    onClearAnalysisError?.();
     handleSelectPreset(0);
     setPreferences({ preferredLocation: 'Any', preferredSalary: 'Any' });
     onReset();
   };
 
+  const wordCount = resumeText.split(/\s+/).filter(Boolean).length;
+
   return (
-    <div id="upload-panel" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-      <div className="bg-white dark:bg-[#111C2E] p-6 sm:p-8 rounded-xl border border-[#E2E8F0] dark:border-[#253247] shadow-sm relative">
-        
-        <form onSubmit={handleSubmit} className="space-y-6">
-          
-          {/* 2-COLUMN MAIN WORKSPACE GRID */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            {/* LEFT COLUMN: Resume Ingestion Source (Col-span 7) */}
+    <div id="upload-panel">
+      <div className="bg-card rounded-xl border border-line shadow-[var(--shadow-card)] overflow-hidden">
+        {/* Step Overview Strip */}
+        <div className="px-6 py-3.5 bg-surface border-b border-line flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-ink-secondary">
+            <span className="inline-flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-accent-soft text-accent-ink border border-accent-border text-[11px] font-semibold grid place-items-center">
+                1
+              </span>
+              <span className="font-medium text-ink">Add resume</span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-elevated text-ink-secondary border border-line text-[11px] font-semibold grid place-items-center">
+                2
+              </span>
+              <span>Target role &amp; skills</span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-elevated text-ink-secondary border border-line text-[11px] font-semibold grid place-items-center">
+                3
+              </span>
+              <span>Instant ATS score &amp; critique</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {['PDF', 'DOCX', 'TXT'].map((fmt) => (
+              <span
+                key={fmt}
+                className="px-2 py-0.5 rounded border border-line bg-card text-[10px] font-mono font-medium text-ink-secondary"
+              >
+                {fmt}
+              </span>
+            ))}
+            <span className="text-[11px] text-ink-muted ml-1">Max 10 MB</span>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+            {/* LEFT COLUMN: Resume Input */}
             <div className="lg:col-span-7 space-y-4">
-              
-              {/* Tab Selector */}
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#253247] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-                    <span>Candidate Resume Ingestion</span>
-                  </span>
+                  <h3 className="text-sm font-semibold text-ink">1. Upload or paste your resume</h3>
                 </div>
 
-                <div className="flex p-1 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] text-xs">
+                <div className="inline-flex p-1 rounded-lg bg-surface border border-line text-xs">
                   <button
                     type="button"
                     onClick={() => setActiveTab('upload')}
-                    className={`px-3.5 py-1.5 rounded-md font-bold transition-all ${
+                    className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
                       activeTab === 'upload'
-                        ? 'bg-[#2563EB] dark:bg-[#2563EB] text-white dark:text-white shadow-xs'
-                        : 'text-[#64748B] dark:text-white hover:text-[#1E293B] dark:hover:text-[#2563EB]'
+                        ? 'bg-card text-ink border border-line shadow-sm'
+                        : 'text-ink-secondary hover:text-ink border border-transparent'
                     }`}
                   >
-                    Upload File (PDF)
+                    Upload file
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab('text')}
-                    className={`px-3.5 py-1.5 rounded-md font-bold transition-all ${
+                    className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
                       activeTab === 'text'
-                        ? 'bg-[#2563EB] dark:bg-[#2563EB] text-white dark:text-white shadow-xs'
-                        : 'text-[#64748B] dark:text-white hover:text-[#1E293B] dark:hover:text-[#2563EB]'
+                        ? 'bg-card text-ink border border-line shadow-sm'
+                        : 'text-ink-secondary hover:text-ink border border-transparent'
                     }`}
                   >
-                    Paste Text
+                    Paste text
                   </button>
                 </div>
               </div>
 
-              {/* TAB 1: FILE UPLOAD DROPZONE */}
+              {/* TAB 1: FILE DROPZONE */}
               {activeTab === 'upload' && (
                 <div className="space-y-3">
                   {!selectedFile ? (
@@ -277,6 +295,7 @@ export default function UploadAnalysisPanel({
                       tabIndex={0}
                       aria-label="Choose a resume file, or drag and drop it here"
                       onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
                       onDrop={handleDrop}
                       onClick={() => fileInputRef.current?.click()}
                       onKeyDown={(e) => {
@@ -285,7 +304,11 @@ export default function UploadAnalysisPanel({
                           fileInputRef.current?.click();
                         }
                       }}
-                      className="border-2 border-dashed border-[#E2E8F0] dark:border-[#253247] hover:border-[#2563EB] dark:hover:border-[#2563EB] rounded-xl p-8 text-center cursor-pointer transition-all bg-[#F8FAFC]/70 dark:bg-[#0B1220]/70 hover:bg-[#F8FAFC] dark:hover:bg-[#0B1220] flex flex-col items-center justify-center gap-3 group min-h-[175px]"
+                      className={`border border-dashed rounded-xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 min-h-[210px] ${
+                        isDragging
+                          ? 'border-accent bg-accent-soft'
+                          : 'border-line-hover bg-surface hover:border-accent hover:bg-elevated/60'
+                      }`}
                     >
                       <input
                         ref={fileInputRef}
@@ -294,30 +317,24 @@ export default function UploadAnalysisPanel({
                         accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
                         className="hidden"
                       />
-                      <div className="w-12 h-12 rounded-full bg-[#DBEAFE] dark:bg-[#111C2E] text-[#2563EB] dark:text-[#2563EB] group-hover:scale-105 flex items-center justify-center transition-all shadow-xs">
-                        <UploadCloud className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[#1E293B] dark:text-white">
-                          Click to upload <span className="font-normal text-[#64748B] dark:text-[#DBEAFE]">or drag and drop</span>
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-ink">
+                          Drop your resume here, or <span className="text-accent-ink underline underline-offset-4">browse files</span>
                         </p>
-                        <p className="text-xs text-[#94A3B8] dark:text-[#BFDBFE] mt-0.5">
-                          PDF, DOCX, or TXT (Max 10MB)
+                        <p className="text-xs text-ink-muted">
+                          Supports PDF, DOCX, and TXT up to 10 MB
                         </p>
                       </div>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] flex items-center justify-between gap-3 shadow-xs">
+                    <div className="p-4 rounded-xl bg-surface border border-line flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-lg bg-[#DBEAFE] dark:bg-[#2563EB]/20 text-[#2563EB] dark:text-[#2563EB] flex items-center justify-center shrink-0">
-                          <CheckCircle2 className="w-5 h-5" />
-                        </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#1E293B] dark:text-white truncate">
+                          <p className="text-sm font-semibold text-ink truncate">
                             {selectedFile.name}
                           </p>
-                          <p className="text-xs text-[#64748B] dark:text-[#DBEAFE]">
-                            {(selectedFile.size / 1024).toFixed(1)} KB • Ready for NLP Analysis
+                          <p className="text-xs text-ink-secondary">
+                            {(selectedFile.size / 1024).toFixed(1)} KB • Ready for ATS analysis
                           </p>
                         </div>
                       </div>
@@ -325,163 +342,161 @@ export default function UploadAnalysisPanel({
                       <button
                         type="button"
                         onClick={handleRemoveFile}
-                        className="p-2 rounded-lg text-[#94A3B8] dark:text-white hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                        className="p-2 rounded-lg text-ink-muted hover:text-tone-error-text hover:bg-tone-error-bg transition-colors"
                         title="Remove uploaded resume"
+                        aria-label="Remove uploaded resume"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
                       </button>
                     </div>
                   )}
 
                   {(fileError || analysisError) && (
-                    <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2.5 rounded-lg border border-red-200 dark:border-red-800">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    <div
+                      role="alert"
+                      className="text-xs text-tone-error-text bg-tone-error-bg p-3 rounded-lg border border-tone-error-border"
+                    >
                       <span>{fileError || analysisError}</span>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* TAB 2: DIRECT RESUME TEXT AREA */}
+              {/* TAB 2: PASTE TEXT */}
               {activeTab === 'text' && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-[#64748B] dark:text-[#DBEAFE]">
-                    <span>Paste plain resume text or profile content:</span>
-                    <span className="font-mono text-[#2563EB] dark:text-[#2563EB] font-semibold">{resumeText.split(/\s+/).filter(Boolean).length} words</span>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-ink-secondary">
+                    <label htmlFor="resume-text-input">Paste your plain resume text:</label>
+                    <span className="font-mono text-ink-muted">{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
                   </div>
                   <textarea
-                    rows={7}
+                    id="resume-text-input"
+                    rows={8}
                     value={resumeText}
                     onChange={handleResumeTextChange}
-                    placeholder="Paste resume text including Education, Work Experience, Technical Skills, and Projects..."
-                    className={`w-full rounded-xl p-3.5 text-xs font-mono resize-y border focus:outline-none ${
-                      textError
-                        ? 'border-red-400 dark:border-red-500 bg-red-50 dark:bg-red-900/10'
-                        : 'border-[#E2E8F0] dark:border-[#253247] focus:border-[#2563EB] dark:focus:border-[#2563EB]'
-                    } bg-white dark:bg-[#0B1220] text-[#1E293B] dark:text-white`}
+                    placeholder="Paste resume text including Summary, Experience, Skills, Projects, and Education..."
+                    className={`w-full rounded-xl p-3.5 text-xs font-mono leading-relaxed resize-y border bg-field text-ink ${
+                      textError ? 'border-tone-error-border' : 'border-line'
+                    }`}
                   />
-                  {textError && (
-                    <div className="flex items-start gap-2 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2.5 rounded-lg border border-red-200 dark:border-red-800">
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>{textError}</span>
+                  {(textError || analysisError) && (
+                    <div
+                      role="alert"
+                      className="text-xs text-tone-error-text bg-tone-error-bg p-3 rounded-lg border border-tone-error-border"
+                    >
+                      <span>{textError || analysisError}</span>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Helper Guidelines */}
-              <div className="p-3 rounded-lg bg-[#DBEAFE]/50 dark:bg-[#0B1220] border border-[#BFDBFE] dark:border-[#253247] flex items-start gap-2.5 text-xs text-[#1D4ED8] dark:text-[#DBEAFE]">
-                <HelpCircle className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB] shrink-0 mt-0.5" />
-                <p>
-                  <strong>Tip:</strong> Ensure resume includes clear section headers (<em>Experience, Skills, Education</em>) and quantified metric bullet points for high ATS readability.
+              {/* What Happens Next / Tips */}
+              <div className="p-3.5 rounded-lg bg-surface border border-line text-xs text-ink-secondary leading-relaxed">
+                <p className="m-0">
+                  <strong className="font-semibold text-ink">What happens next:</strong> Your resume is scored on keyword alignment, semantic similarity, section structure, and measurable impact—then paired with rewritten bullets and role recommendations.
                 </p>
               </div>
-
             </div>
 
-            {/* RIGHT COLUMN: Target Job Role, Custom Skills & Preferences (Col-span 5) */}
+            {/* RIGHT COLUMN: Target Role & Skills */}
             <div className="lg:col-span-5 space-y-4">
-              
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-                  <Briefcase className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-                  <span>Target Role & Required Skills</span>
-                </label>
-                <span className="text-[11px] text-[#2563EB] dark:text-[#2563EB] font-semibold">Customizable Stack</span>
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-ink">2. Target role &amp; skills</h3>
+                </div>
+                <span className="text-[11px] font-medium text-ink-muted">Customizable</span>
               </div>
 
-              {/* Standard Role Selector */}
+              {/* Role Selector */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[#1E293B] dark:text-[#DBEAFE]">Target Industry Role</label>
+                <label htmlFor="target-role-select" className="text-xs font-medium text-ink-secondary block">
+                  Target industry role
+                </label>
                 <select
+                  id="target-role-select"
                   value={selectedPresetIndex}
                   onChange={(e) => handleSelectPreset(Number(e.target.value))}
-                  className="w-full rounded-lg p-2.5 text-xs font-bold bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
+                  className="w-full rounded-lg px-3 py-2 text-xs font-medium bg-field text-ink border border-line"
                 >
                   {PRESET_ROLES.map((role, idx) => (
                     <option key={idx} value={idx}>
                       {role.title}
                     </option>
                   ))}
-                  <option value={-1}>
-                    + Custom Target Role...
-                  </option>
+                  <option value={-1}>+ Custom Target Role...</option>
                 </select>
               </div>
 
-              {/* Custom Job Title & Description if selected */}
+              {/* Custom Role Inputs */}
               {selectedPresetIndex === -1 && (
-                <div className="space-y-2 pt-1 animate-fadeIn">
+                <div className="space-y-2 pt-0.5 animate-fadeIn">
                   <input
                     type="text"
                     value={targetJobTitle}
                     onChange={(e) => setTargetJobTitle(e.target.value)}
-                    placeholder="e.g. AI Research Engineer / DevOps Lead"
-                    className="w-full rounded-lg p-2.5 text-xs bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
+                    placeholder="e.g. AI Research Engineer or DevOps Lead"
+                    className="w-full rounded-lg px-3 py-2 text-xs bg-field text-ink border border-line"
                   />
                   <textarea
                     rows={2}
                     value={targetJobDescription}
                     onChange={(e) => setTargetJobDescription(e.target.value)}
-                    placeholder="Paste job description keywords & requirements..."
-                    className="w-full rounded-lg p-2 text-xs bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
+                    placeholder="Paste job description keywords & responsibilities..."
+                    className="w-full rounded-lg px-3 py-2 text-xs bg-field text-ink border border-line"
                   />
                 </div>
               )}
 
-              {/* Required Target Skills Tag Input */}
+              {/* Required Skills Checklist */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#1E293B] dark:text-[#DBEAFE] flex items-center gap-1">
-                    <Layers className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#2563EB]" />
-                    <span>Target Requirements Checklist ({jobRequiredSkills.length})</span>
+                  <label htmlFor="custom-skill-input" className="text-xs font-medium text-ink-secondary">
+                    Required skills ({jobRequiredSkills.length})
                   </label>
                 </div>
 
-                {/* Add Custom Skill Input Box */}
-                <div className="flex gap-1.5">
-                  <div className="relative flex-1">
-                    <input
-                      type="text"
-                      value={newSkillInput}
-                      onChange={(e) => setNewSkillInput(e.target.value)}
-                      onKeyDown={handleKeyDownSkill}
-                      placeholder="Add custom skill (e.g. Docker, GraphQL)..."
-                      className="w-full rounded-lg px-3 py-1.5 text-xs bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
-                    />
-                  </div>
+                <div className="flex gap-2">
+                  <input
+                    id="custom-skill-input"
+                    type="text"
+                    value={newSkillInput}
+                    onChange={(e) => setNewSkillInput(e.target.value)}
+                    onKeyDown={handleKeyDownSkill}
+                    placeholder="Add skill (e.g. Docker, GraphQL)..."
+                    className="flex-1 rounded-lg px-3 py-1.5 text-xs bg-field text-ink border border-line"
+                  />
                   <button
                     type="button"
                     onClick={() => handleAddSkill()}
                     disabled={!newSkillInput.trim()}
-                    className="min-w-[70px] justify-center px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#2563EB] dark:hover:bg-[#2563EB] text-white dark:text-white flex items-center gap-1 transition-all shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-elevated hover:bg-accent hover:text-white text-ink border border-line hover:border-accent transition-colors shrink-0 disabled:opacity-45 disabled:pointer-events-none"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add</span>
+                    Add
                   </button>
                 </div>
 
-                {/* Active Skill Chips with Remove Buttons */}
-                <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] min-h-[70px] max-h-36 overflow-y-auto space-y-1.5">
+                {/* Active Skill Chips */}
+                <div className="p-2.5 rounded-lg bg-surface border border-line min-h-[72px] max-h-36 overflow-y-auto">
                   {jobRequiredSkills.length === 0 ? (
-                    <p className="text-[11px] text-[#94A3B8] dark:text-[#BFDBFE] italic text-center py-3">
-                      No target skills added yet. Type a skill above or click suggestions below.
+                    <p className="text-xs text-ink-muted text-center py-3 m-0">
+                      No target skills added. Type above or pick from suggestions below.
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {jobRequiredSkills.map((skill, i) => (
                         <span
                           key={i}
-                          className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-md text-[11px] font-mono bg-[#DBEAFE] dark:bg-[#111C2E] text-[#1D4ED8] dark:text-white border border-[#BFDBFE] dark:border-[#253247] font-semibold group"
+                          className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-md text-[11px] font-mono bg-accent-soft text-accent-ink border border-accent-border font-medium"
                         >
                           <span>{skill}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveSkill(skill)}
-                            className="p-0.5 rounded hover:bg-red-500 hover:text-white text-[#2563EB] dark:text-[#2563EB] transition-colors"
+                            className="p-0.5 rounded hover:bg-tone-error-bg hover:text-tone-error-text transition-colors"
                             title={`Remove ${skill}`}
+                            aria-label={`Remove ${skill}`}
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                           </button>
                         </span>
                       ))}
@@ -490,39 +505,38 @@ export default function UploadAnalysisPanel({
                 </div>
 
                 {/* Quick Add Suggestions */}
-                <div className="space-y-1 pt-0.5">
-                  <div className="text-[10px] uppercase font-bold tracking-wider text-[#94A3B8] dark:text-[#2563EB] flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-[#2563EB] dark:text-[#2563EB]" />
-                    <span>Click to Quick-Add Skills:</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {POPULAR_SUGGESTIONS.filter(s => !jobRequiredSkills.some(existing => existing.toLowerCase() === s.toLowerCase())).slice(0, 8).map((sug, sIdx) => (
-                      <button
-                        key={sIdx}
-                        type="button"
-                        onClick={() => handleAddSkill(sug)}
-                        className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-white dark:bg-[#0B1220] text-[#1E293B] dark:text-white hover:border-[#2563EB] hover:text-[#2563EB] dark:hover:text-[#2563EB] border border-[#E2E8F0] dark:border-[#253247] transition-all shadow-xs"
-                      >
-                        + {sug}
-                      </button>
-                    ))}
+                <div className="space-y-1.5 pt-0.5">
+                  <span className="text-[11px] font-medium text-ink-muted block">Quick-add skills</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {POPULAR_SUGGESTIONS.filter(
+                      (s) => !jobRequiredSkills.some((existing) => existing.toLowerCase() === s.toLowerCase())
+                    )
+                      .slice(0, 7)
+                      .map((sug, sIdx) => (
+                        <button
+                          key={sIdx}
+                          type="button"
+                          onClick={() => handleAddSkill(sug)}
+                          className="px-2 py-1 rounded-md text-[11px] font-mono bg-card text-ink-secondary hover:text-ink hover:border-line-hover border border-line transition-colors"
+                        >
+                          + {sug}
+                        </button>
+                      ))}
                   </div>
                 </div>
-
               </div>
 
-              {/* Candidate Preferences (Location & Salary Filter) */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                
-                <div className="space-y-1">
-                  <label className="text-xs text-[#1E293B] dark:text-[#DBEAFE] flex items-center gap-1 font-semibold">
-                    <MapPin className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#2563EB]" />
-                    <span>Target Location</span>
+              {/* Preferences */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="space-y-1.5">
+                  <label htmlFor="pref-location" className="text-xs font-medium text-ink-secondary">
+                    Preferred location
                   </label>
                   <select
+                    id="pref-location"
                     value={preferences.preferredLocation}
                     onChange={(e) => setPreferences({ ...preferences, preferredLocation: e.target.value })}
-                    className="w-full rounded-lg p-2 text-xs bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
+                    className="w-full rounded-lg px-2.5 py-2 text-xs bg-field text-ink border border-line"
                   >
                     <option value="Any">Any / Global</option>
                     <option value="Remote">Remote Only</option>
@@ -534,67 +548,75 @@ export default function UploadAnalysisPanel({
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-xs text-[#1E293B] dark:text-[#DBEAFE] flex items-center gap-1 font-semibold">
-                    <DollarSign className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#2563EB]" />
-                    <span>Salary Bracket</span>
+                <div className="space-y-1.5">
+                  <label htmlFor="pref-salary" className="text-xs font-medium text-ink-secondary">
+                    Compensation tier
                   </label>
                   <select
+                    id="pref-salary"
                     value={preferences.preferredSalary}
                     onChange={(e) => setPreferences({ ...preferences, preferredSalary: e.target.value })}
-                    className="w-full rounded-lg p-2 text-xs bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
+                    className="w-full rounded-lg px-2.5 py-2 text-xs bg-field text-ink border border-line"
                   >
                     <option value="Any">Market Standard</option>
                     <option value="High">Top Tier ($120k+ / ₹18LPA+)</option>
                     <option value="Senior">Executive Tier ($160k+ / ₹25LPA+)</option>
                   </select>
                 </div>
-
               </div>
-
             </div>
-
           </div>
 
-          {/* ACTION BUTTON: RUN ANALYSIS */}
-          <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#253247] flex flex-col sm:flex-row items-center justify-end gap-3">
-            
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={isAnalyzing}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-lg font-semibold text-xs text-[#64748B] dark:text-white hover:text-red-600 bg-[#F8FAFC] dark:bg-[#0B1220] hover:bg-red-50 dark:hover:bg-red-900/20 border border-[#E2E8F0] dark:border-[#253247] flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+          {/* Loading Progress Banner */}
+          {isAnalyzing && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="p-3.5 rounded-lg bg-accent-soft border border-accent-border flex items-center gap-3 text-xs text-accent-ink"
             >
-              <Trash2 className="w-4 h-4" />
-              <span>Reset</span>
-            </button>
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={2} aria-hidden="true" />
+              <div>
+                <span className="font-semibold">Analyzing resume against {targetJobTitle}...</span>
+                <span className="text-ink-secondary ml-1.5">
+                  Extracting skills, scoring ATS compatibility, and generating recruiter feedback.
+                </span>
+              </div>
+            </div>
+          )}
 
-            <button
-              type="submit"
-              disabled={isAnalyzing}
-              className={`w-full sm:w-auto px-7 py-2.5 rounded-lg font-bold text-xs text-white dark:text-white flex items-center justify-center gap-2 shadow-sm transition-all ${
-              isAnalyzing
-                ? 'bg-[#2563EB]/60 dark:bg-[#2563EB]/60 cursor-not-allowed'
-                : 'bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#2563EB] dark:hover:bg-[#2563EB] hover:shadow-md hover:scale-[1.01] active:scale-98'
-              }`}
-            >
-              {isAnalyzing ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-white dark:text-white" />
-                  <span>Processing Analysis...</span>
-                </>
-              ) : (
-                <>
-                  <span>Analyze Resume & Recommend Careers</span>
-                  <ArrowRight className="w-4 h-4 text-white dark:text-white" />
-                </>
-              )}
-            </button>
+          {/* Footer Action Bar */}
+          <div className="pt-4 border-t border-line flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+            <span className="text-xs text-ink-muted">
+              Results appear directly below with exportable PDF audit report.
+            </span>
 
+            <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={isAnalyzing}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-lg font-medium text-xs text-ink-secondary hover:text-ink bg-surface hover:bg-elevated border border-line transition-colors disabled:opacity-50"
+              >
+                Reset
+              </button>
+
+              <button
+                type="submit"
+                disabled={isAnalyzing}
+                className="w-full sm:w-auto px-6 py-2.5 rounded-lg font-medium text-xs text-white bg-accent hover:bg-accent-hover flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                    <span>Analyzing resume...</span>
+                  </>
+                ) : (
+                  <span>Run ATS analysis</span>
+                )}
+              </button>
+            </div>
           </div>
-
         </form>
-
       </div>
     </div>
   );

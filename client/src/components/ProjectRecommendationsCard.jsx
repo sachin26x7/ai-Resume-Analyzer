@@ -1,23 +1,29 @@
 import { useState } from 'react';
 import {
-  Lightbulb,
-  Code2,
-  Clock,
-  BarChart3,
-  GitBranch,
+  Check,
   ChevronDown,
   ChevronUp,
   Copy,
-  CheckCheck,
-  Sparkles,
-  Rocket,
-  Star
+  Loader2,
+  Plus,
 } from 'lucide-react';
 
 const DIFFICULTY_STYLES = {
-  Beginner:     { pill: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700', bar: 'bg-emerald-500', width: 'w-1/3',     stars: 1 },
-  Intermediate: { pill: 'bg-amber-100  dark:bg-amber-900/40  text-amber-700  dark:text-amber-300  border border-amber-200  dark:border-amber-700',   bar: 'bg-amber-500',  width: 'w-2/3',     stars: 2 },
-  Advanced:     { pill: 'bg-red-100    dark:bg-red-900/40    text-red-700    dark:text-red-300    border border-red-200    dark:border-red-700',       bar: 'bg-red-500',    width: 'w-full',    stars: 3 },
+  Beginner: {
+    pill: 'bg-tone-success-bg text-tone-success-text border-tone-success-border',
+    bar: 'bg-emerald-500',
+    width: 'w-1/3',
+  },
+  Intermediate: {
+    pill: 'bg-tone-warning-bg text-tone-warning-text border-tone-warning-border',
+    bar: 'bg-amber-500',
+    width: 'w-2/3',
+  },
+  Advanced: {
+    pill: 'bg-tone-error-bg text-tone-error-text border-tone-error-border',
+    bar: 'bg-red-500',
+    width: 'w-full',
+  },
 };
 
 function ProjectCard({ project, index, onAddProject }) {
@@ -47,61 +53,54 @@ function ProjectCard({ project, index, onAddProject }) {
   };
 
   return (
-    <div className={`rounded-2xl border transition-all duration-300 shadow-xs overflow-hidden
-      ${expanded
-        ? 'border-[#2563EB] dark:border-[#2563EB] bg-white dark:bg-[#0B1220] shadow-md'
-        : 'border-[#E2E8F0] dark:border-[#253247] bg-[#F8FAFC] dark:bg-[#111C2E] hover:border-[#2563EB] dark:hover:border-[#2563EB] hover:bg-white dark:hover:bg-[#0B1220]'
+    <div
+      className={`rounded-xl border transition-colors overflow-hidden ${
+        expanded
+          ? 'border-accent-border bg-card'
+          : 'border-line bg-surface hover:border-line-hover'
       }`}
     >
-      {/* Card Header — always visible */}
       <button
-        onClick={() => setExpanded(e => !e)}
+        type="button"
+        onClick={() => setExpanded((e) => !e)}
+        aria-expanded={expanded}
         className="w-full text-left p-4 sm:p-5 flex items-start gap-4 group"
       >
-        {/* Project number badge */}
-        <div className="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] dark:from-[#2563EB] dark:to-[#e6a000] text-white dark:text-white flex items-center justify-center text-sm font-black shadow-sm">
-          {index + 1}
+        <div className="shrink-0 pt-1 text-[11px] font-mono font-medium text-ink-muted tabular-nums">
+          {String(index + 1).padStart(2, '0')}
         </div>
 
         <div className="flex-1 min-w-0 space-y-2">
-          {/* Title row */}
-          <div className="flex items-start justify-between gap-2">
-            <h4 className="font-bold text-sm text-[#1E293B] dark:text-white leading-snug group-hover:text-[#2563EB] dark:group-hover:text-[#2563EB] transition-colors">
+          <div className="flex items-start justify-between gap-3">
+            <h4 className="font-semibold text-sm text-ink leading-snug group-hover:text-accent-ink transition-colors m-0">
               {project.title}
             </h4>
-            {expanded
-              ? <ChevronUp className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB] shrink-0 mt-0.5" />
-              : <ChevronDown className="w-4 h-4 text-[#94A3B8] dark:text-[#BFDBFE] shrink-0 mt-0.5" />
-            }
+            {expanded ? (
+              <ChevronUp className="w-4 h-4 text-accent-ink shrink-0 mt-0.5" strokeWidth={1.85} aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" strokeWidth={1.85} aria-hidden="true" />
+            )}
           </div>
 
-          {/* Meta pills row */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Difficulty */}
-            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${diff.pill}`}>
-              {Array.from({ length: diff.stars }).map((_, i) => (
-                <Star key={i} className="w-2.5 h-2.5 fill-current" />
-              ))}
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${diff.pill}`}>
               {project.difficulty}
             </span>
 
-            {/* Time */}
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B] dark:text-[#BFDBFE] bg-white dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] rounded-full px-2.5 py-0.5">
-              <Clock className="w-3 h-3" />
-              {project.estimatedTime}
+            <span className="text-[11px] text-ink-secondary bg-card border border-line rounded-md px-2.5 py-0.5">
+              <span>{project.estimatedTime}</span>
             </span>
 
-            {/* Tech chips (first 3) */}
             {(project.techStack || []).slice(0, 3).map((tech, i) => (
               <span
                 key={i}
-                className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[#DBEAFE] dark:bg-[#0B1220] text-[#1D4ED8] dark:text-[#2563EB] border border-[#BFDBFE] dark:border-[#253247]"
+                className="px-2 py-0.5 rounded-md text-[11px] font-mono bg-card text-ink-secondary border border-line"
               >
                 {tech}
               </span>
             ))}
             {(project.techStack || []).length > 3 && (
-              <span className="text-[10px] text-[#94A3B8] dark:text-[#BFDBFE]">
+              <span className="text-[11px] text-ink-muted">
                 +{project.techStack.length - 3} more
               </span>
             )}
@@ -109,33 +108,27 @@ function ProjectCard({ project, index, onAddProject }) {
         </div>
       </button>
 
-      {/* Expanded Details */}
       {expanded && (
-        <div className="px-4 sm:px-5 pb-5 space-y-4 animate-fadeIn border-t border-[#E2E8F0] dark:border-[#253247] pt-4">
-
-          {/* Description */}
-          <p className="text-xs text-[#1E293B] dark:text-[#DBEAFE] leading-relaxed">
+        <div className="px-4 sm:px-5 pb-5 space-y-4 animate-fadeIn border-t border-line pt-4">
+          <p className="text-xs sm:text-[13px] text-ink-secondary leading-relaxed m-0">
             {project.description}
           </p>
 
-          {/* Why it matters */}
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#DBEAFE] dark:bg-[#0B1220] border border-[#BFDBFE] dark:border-[#253247]">
-            <Rocket className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB] shrink-0 mt-0.5" />
-            <p className="text-xs text-[#1D4ED8] dark:text-[#2563EB] font-medium leading-relaxed">
-              <strong>Why it matters:</strong> {project.whyItMatters}
+          <div className="p-3.5 rounded-lg bg-accent-soft border border-accent-border">
+            <p className="text-xs text-ink leading-relaxed m-0">
+              <strong className="font-semibold text-accent-ink">Why it matters:</strong> {project.whyItMatters}
             </p>
           </div>
 
-          {/* Full tech stack */}
           <div className="space-y-1.5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#94A3B8] dark:text-[#BFDBFE] flex items-center gap-1.5">
-              <Code2 className="w-3 h-3" /> Full Tech Stack
+            <span className="text-[11px] uppercase font-semibold tracking-wider text-ink-muted">
+              Full tech stack
             </span>
             <div className="flex flex-wrap gap-1.5">
               {(project.techStack || []).map((tech, i) => (
                 <span
                   key={i}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-white dark:bg-[#111C2E] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247] shadow-xs"
+                  className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-surface text-ink border border-line"
                 >
                   {tech}
                 </span>
@@ -143,16 +136,13 @@ function ProjectCard({ project, index, onAddProject }) {
             </div>
           </div>
 
-          {/* Difficulty progress bar */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[#94A3B8] dark:text-[#BFDBFE] flex items-center gap-1.5">
-                <BarChart3 className="w-3 h-3" /> Complexity
-              </span>
-              <span className="text-[11px] font-bold text-[#1E293B] dark:text-white">{project.difficulty}</span>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="uppercase font-semibold tracking-wider text-ink-muted">Complexity</span>
+              <span className="font-medium text-ink">{project.difficulty}</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#0B1220]">
-              <div className={`h-1.5 rounded-full ${diff.bar} ${diff.width} transition-all duration-500`} />
+            <div className="w-full h-1.5 rounded-full bg-surface border border-line overflow-hidden">
+              <div className={`h-full rounded-full ${diff.bar} ${diff.width} transition-all duration-500`} />
             </div>
           </div>
 
@@ -160,31 +150,52 @@ function ProjectCard({ project, index, onAddProject }) {
             type="button"
             onClick={handleAddProject}
             disabled={isAdding || isAdded}
-            className="w-full rounded-lg px-3 py-2 text-xs font-bold bg-[#2563EB] dark:bg-[#2563EB] text-white dark:text-white hover:bg-[#1D4ED8] dark:hover:bg-[#e6a000] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            className="w-full rounded-lg px-4 py-2.5 text-xs font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-60 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2"
           >
-            {isAdding ? 'Recalculating ATS score...' : isAdded ? 'Added to Resume - ATS Recalculated' : 'Add to Resume & Recalculate ATS'}
+            {isAdding ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+                <span>Recalculating ATS score...</span>
+              </>
+            ) : isAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
+                <span>Added to resume &amp; ATS recalculated</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>Add project to resume &amp; recalculate ATS</span>
+              </>
+            )}
           </button>
 
-          {/* GitHub keywords */}
           {project.githubKeywords?.length > 0 && (
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247]">
-              <div className="flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-[#1E293B] dark:text-white" />
-                <div className="flex flex-wrap gap-1">
-                  {project.githubKeywords.map((kw, i) => (
-                    <span key={i} className="text-[10px] font-mono text-[#64748B] dark:text-[#BFDBFE]">#{kw}</span>
-                  ))}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-surface border border-line">
+              <div className="flex flex-wrap gap-1.5 min-w-0">
+                {project.githubKeywords.map((kw, i) => (
+                  <span key={i} className="text-[11px] font-mono text-ink-secondary">
+                    #{kw}
+                  </span>
+                ))}
               </div>
               <button
+                type="button"
                 onClick={handleCopyKeywords}
-                className="ml-3 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] text-[#2563EB] dark:text-[#2563EB] hover:bg-[#DBEAFE] dark:hover:bg-[#253247] flex items-center gap-1 transition-all shrink-0"
+                className="px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-card border border-line text-ink hover:border-line-hover flex items-center gap-1.5 transition-colors shrink-0"
                 title="Copy GitHub topics"
               >
-                {copiedKeywords
-                  ? <><CheckCheck className="w-3 h-3" /> Copied!</>
-                  : <><Copy className="w-3 h-3" /> Copy Topics</>
-                }
+                {copiedKeywords ? (
+                  <>
+                    <Check className="w-3 h-3 text-tone-success-text" strokeWidth={2.2} aria-hidden="true" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" strokeWidth={1.85} aria-hidden="true" />
+                    <span>Copy topics</span>
+                  </>
+                )}
               </button>
             </div>
           )}
@@ -199,68 +210,57 @@ export default function ProjectRecommendationsCard({ geminiInsights, targetJobTi
 
   if (!projects || projects.length === 0) return null;
 
-  const isGeminiVerified = geminiInsights?.source
-    && geminiInsights.source.toLowerCase().includes('gemini')
-    && !geminiInsights.source.toLowerCase().includes('synthesized');
+  const isGeminiVerified =
+    geminiInsights?.source &&
+    geminiInsights.source.toLowerCase().includes('gemini') &&
+    !geminiInsights.source.toLowerCase().includes('synthesized');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div className="bg-white dark:bg-[#111C2E] p-6 sm:p-8 rounded-xl border border-[#E2E8F0] dark:border-[#253247] space-y-6 shadow-xs">
-
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#253247] pb-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] dark:from-[#2563EB] dark:to-[#e6a000] flex items-center justify-center text-white dark:text-white">
-                <Lightbulb className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-                  <span>AI Project Recommendations</span>
-                </h3>
-              </div>
-            </div>
-            <p className="text-xs text-[#64748B] dark:text-[#DBEAFE]">
-              Portfolio projects curated by AI to boost your <strong className="text-[#2563EB] dark:text-[#2563EB]">{targetJobTitle}</strong> hiring chances. Build, ship, and add to GitHub.
-            </p>
-          </div>
-
-          <div className="shrink-0 flex items-center gap-2">
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold ${
-              isGeminiVerified
-                ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700'
-                : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700'
-            }`}>
-              <Sparkles className="w-3 h-3" />
-              {isGeminiVerified ? 'Gemini AI Curated' : 'AI Synthesized'}
-            </span>
-            <span className="px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#DBEAFE] dark:bg-[#0B1220] text-[#1D4ED8] dark:text-[#2563EB] border border-[#BFDBFE] dark:border-[#253247]">
-              {projects.length} Projects
-            </span>
-          </div>
-        </div>
-
-        {/* Instruction banner */}
-        <div className="flex items-start gap-3 p-3.5 rounded-xl bg-gradient-to-r from-[#DBEAFE] to-[#F8FAFC] dark:from-[#0B1220] dark:to-[#111C2E] border border-[#BFDBFE] dark:border-[#253247]">
-          <Rocket className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB] shrink-0 mt-0.5" />
-          <p className="text-xs text-[#1D4ED8] dark:text-[#DBEAFE] leading-relaxed">
-            <strong>How to use:</strong> Click any project to expand full details. Build it, push to GitHub, then add it to your resume Experience section with quantifiable metrics. Click the project number to expand.
+    <div className="bg-card p-6 sm:p-7 rounded-xl border border-line shadow-[var(--shadow-card)] space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-ink">
+            Recommended Portfolio Projects
+          </h3>
+          <p className="text-xs text-ink-secondary">
+            Targeted build ideas to close skill gaps for{' '}
+            <strong className="font-medium text-ink">{targetJobTitle}</strong>.
           </p>
         </div>
 
-        {/* Project Cards */}
-        <div className="space-y-3">
-          {projects.map((project, i) => (
-            <ProjectCard key={i} project={project} index={i} onAddProject={onAddProject} />
-          ))}
+        <div className="shrink-0 flex items-center gap-2">
+          <span
+            className={`px-2.5 py-1 rounded-md text-[11px] font-medium border ${
+              isGeminiVerified
+                ? 'bg-accent-soft text-accent-ink border-accent-border'
+                : 'bg-surface text-ink-secondary border-line'
+            }`}
+          >
+            {isGeminiVerified ? 'AI Curated' : 'NLP Synthesized'}
+          </span>
+          <span className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface text-ink border border-line">
+            {projects.length} {projects.length === 1 ? 'Project' : 'Projects'}
+          </span>
         </div>
+      </div>
 
-        {/* Footer tip */}
-        <div className="pt-2 text-[11px] text-[#94A3B8] dark:text-[#BFDBFE] flex items-center gap-2">
-          <GitBranch className="w-3.5 h-3.5" />
-          <span>Tip: Add each completed project to your GitHub with a detailed README, screenshots, and live demo link for maximum recruiter impact.</span>
-        </div>
+      {/* Guidance strip */}
+      <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-surface border border-line text-xs text-ink-secondary leading-relaxed">
+        <p className="m-0">
+          Expand any project to view its stack and business rationale. You can simulate adding it to your resume to preview the updated ATS score.
+        </p>
+      </div>
 
+      {/* Project Cards */}
+      <div className="space-y-3">
+        {projects.map((project, i) => (
+          <ProjectCard key={i} project={project} index={i} onAddProject={onAddProject} />
+        ))}
+      </div>
+
+      <div className="pt-1 text-xs text-ink-muted">
+        <span>Include a clear README, architecture notes, and live deployment link when publishing to GitHub.</span>
       </div>
     </div>
   );

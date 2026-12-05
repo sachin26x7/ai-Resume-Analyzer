@@ -8,97 +8,97 @@ export const INDIAN_TECH_HUBS = {
   "Bengaluru": {
     hubName: "Silicon Valley of India (Koramangala, Bellandur, Whitefield, Indiranagar)",
     companies: [
-      { name: "Swiggy", logo: "🍕", rating: 4.3, hub: "Koramangala, Bengaluru", domains: ["fullstack", "frontend", "backend", "mobile", "ai-data", "product"] },
-      { name: "Razorpay", logo: "💳", rating: 4.5, hub: "Koramangala, Bengaluru", domains: ["fullstack", "backend", "security", "cloud-devops", "frontend"] },
-      { name: "CRED", logo: "✨", rating: 4.4, hub: "Indiranagar, Bengaluru", domains: ["frontend", "mobile", "design", "fullstack", "backend"] },
-      { name: "Flipkart", logo: "🛒", rating: 4.3, hub: "Bellandur Outer Ring Road, Bengaluru", domains: ["fullstack", "ai-data", "backend", "cloud-devops", "mobile"] },
-      { name: "PhonePe", logo: "💸", rating: 4.5, hub: "Bellandur, Bengaluru", domains: ["backend", "mobile", "security", "cloud-devops", "qa"] },
-      { name: "Groww", logo: "📈", rating: 4.6, hub: "Vaishnavi Tech Park, Bengaluru", domains: ["fullstack", "backend", "mobile", "ai-data"] },
-      { name: "Zerodha", logo: "📊", rating: 4.7, hub: "JP Nagar, Bengaluru", domains: ["backend", "frontend", "mobile", "systems", "security"] },
-      { name: "Google India", logo: "🔍", rating: 4.7, hub: "Old Airport Road, Bengaluru", domains: ["ai-data", "cloud-devops", "systems", "backend", "fullstack"] },
-      { name: "Amazon India", logo: "📦", rating: 4.4, hub: "World Trade Center, Bengaluru", domains: ["cloud-devops", "backend", "fullstack", "ai-data", "qa"] },
-      { name: "Infosys", logo: "🏢", rating: 4.0, hub: "Electronic City, Bengaluru", domains: ["enterprise", "fullstack", "cloud-devops", "qa"] }
+      { name: "Swiggy", rating: 4.3, hub: "Koramangala, Bengaluru", domains: ["fullstack", "frontend", "backend", "mobile", "ai-data", "product"] },
+      { name: "Razorpay", rating: 4.5, hub: "Koramangala, Bengaluru", domains: ["fullstack", "backend", "security", "cloud-devops", "frontend"] },
+      { name: "CRED", rating: 4.4, hub: "Indiranagar, Bengaluru", domains: ["frontend", "mobile", "design", "fullstack", "backend"] },
+      { name: "Flipkart", rating: 4.3, hub: "Bellandur Outer Ring Road, Bengaluru", domains: ["fullstack", "ai-data", "backend", "cloud-devops", "mobile"] },
+      { name: "PhonePe", rating: 4.5, hub: "Bellandur, Bengaluru", domains: ["backend", "mobile", "security", "cloud-devops", "qa"] },
+      { name: "Groww", rating: 4.6, hub: "Vaishnavi Tech Park, Bengaluru", domains: ["fullstack", "backend", "mobile", "ai-data"] },
+      { name: "Zerodha", rating: 4.7, hub: "JP Nagar, Bengaluru", domains: ["backend", "frontend", "mobile", "systems", "security"] },
+      { name: "Google India", rating: 4.7, hub: "Old Airport Road, Bengaluru", domains: ["ai-data", "cloud-devops", "systems", "backend", "fullstack"] },
+      { name: "Amazon India", rating: 4.4, hub: "World Trade Center, Bengaluru", domains: ["cloud-devops", "backend", "fullstack", "ai-data", "qa"] },
+      { name: "Infosys", rating: 4.0, hub: "Electronic City, Bengaluru", domains: ["enterprise", "fullstack", "cloud-devops", "qa"] }
     ]
   },
   "Delhi NCR": {
     hubName: "NCR Tech Capital (Gurgaon Cyber Hub, Noida Expressway, Connaught Place)",
     companies: [
-      { name: "Zomato", logo: "🛵", rating: 4.2, hub: "DLF Cyber Hub, Gurgaon", domains: ["fullstack", "frontend", "mobile", "product", "design"] },
-      { name: "Paytm (One97)", logo: "📱", rating: 4.1, hub: "Sector 5, Noida", domains: ["backend", "mobile", "security", "cloud-devops", "fullstack"] },
-      { name: "Urban Company", logo: "🛠️", rating: 4.4, hub: "Udyog Vihar, Gurgaon", domains: ["fullstack", "backend", "mobile", "design", "qa"] },
-      { name: "MakeMyTrip", logo: "✈️", rating: 4.3, hub: "DLF Cyber City, Gurgaon", domains: ["fullstack", "mobile", "frontend", "backend"] },
-      { name: "PolicyBazaar", logo: "📑", rating: 4.2, hub: "Sector 44, Gurgaon", domains: ["fullstack", "ai-data", "backend", "mobile"] },
-      { name: "Airtel Digital", logo: "📶", rating: 4.2, hub: "Sector 18, Gurgaon", domains: ["cloud-devops", "backend", "mobile", "ai-data"] },
-      { name: "Microsoft India", logo: "💻", rating: 4.6, hub: "Sector 135, Noida", domains: ["cloud-devops", "ai-data", "backend", "security", "enterprise"] },
-      { name: "Adobe India", logo: "🎨", rating: 4.5, hub: "Sector 132, Noida", domains: ["frontend", "design", "ai-data", "fullstack", "systems"] }
+      { name: "Zomato", rating: 4.2, hub: "DLF Cyber Hub, Gurgaon", domains: ["fullstack", "frontend", "mobile", "product", "design"] },
+      { name: "Paytm (One97)", rating: 4.1, hub: "Sector 5, Noida", domains: ["backend", "mobile", "security", "cloud-devops", "fullstack"] },
+      { name: "Urban Company", rating: 4.4, hub: "Udyog Vihar, Gurgaon", domains: ["fullstack", "backend", "mobile", "design", "qa"] },
+      { name: "MakeMyTrip", rating: 4.3, hub: "DLF Cyber City, Gurgaon", domains: ["fullstack", "mobile", "frontend", "backend"] },
+      { name: "PolicyBazaar", rating: 4.2, hub: "Sector 44, Gurgaon", domains: ["fullstack", "ai-data", "backend", "mobile"] },
+      { name: "Airtel Digital", rating: 4.2, hub: "Sector 18, Gurgaon", domains: ["cloud-devops", "backend", "mobile", "ai-data"] },
+      { name: "Microsoft India", rating: 4.6, hub: "Sector 135, Noida", domains: ["cloud-devops", "ai-data", "backend", "security", "enterprise"] },
+      { name: "Adobe India", rating: 4.5, hub: "Sector 132, Noida", domains: ["frontend", "design", "ai-data", "fullstack", "systems"] }
     ]
   },
   "Hyderabad": {
     hubName: "Cyberabad (HITEC City, Gachibowli, Financial District)",
     companies: [
-      { name: "Microsoft IDC", logo: "💻", rating: 4.7, hub: "Gachibowli, Hyderabad", domains: ["cloud-devops", "backend", "ai-data", "systems", "security"] },
-      { name: "Google Hyderabad", logo: "🔍", rating: 4.7, hub: "HITEC City, Hyderabad", domains: ["ai-data", "cloud-devops", "backend", "fullstack"] },
-      { name: "Amazon Dev Centre", logo: "📦", rating: 4.4, hub: "Financial District, Hyderabad", domains: ["backend", "cloud-devops", "ai-data", "qa"] },
-      { name: "ServiceNow", logo: "⚡", rating: 4.6, hub: "Knowledge City, Hyderabad", domains: ["fullstack", "cloud-devops", "backend", "qa"] },
-      { name: "Salesforce India", logo: "☁️", rating: 4.6, hub: "HITEC City, Hyderabad", domains: ["enterprise", "cloud-devops", "backend", "fullstack"] },
-      { name: "Uber Hyderabad Tech", logo: "🚗", rating: 4.5, hub: "Madhapur, Hyderabad", domains: ["backend", "mobile", "systems", "cloud-devops"] },
-      { name: "Qualcomm India", logo: "📡", rating: 4.4, hub: "Mindspace IT Park, Hyderabad", domains: ["systems", "mobile", "ai-data"] },
-      { name: "Tata Consultancy Services", logo: "💼", rating: 4.0, hub: "Adibatla, Hyderabad", domains: ["enterprise", "fullstack", "qa", "backend"] }
+      { name: "Microsoft IDC", rating: 4.7, hub: "Gachibowli, Hyderabad", domains: ["cloud-devops", "backend", "ai-data", "systems", "security"] },
+      { name: "Google Hyderabad", rating: 4.7, hub: "HITEC City, Hyderabad", domains: ["ai-data", "cloud-devops", "backend", "fullstack"] },
+      { name: "Amazon Dev Centre", rating: 4.4, hub: "Financial District, Hyderabad", domains: ["backend", "cloud-devops", "ai-data", "qa"] },
+      { name: "ServiceNow", rating: 4.6, hub: "Knowledge City, Hyderabad", domains: ["fullstack", "cloud-devops", "backend", "qa"] },
+      { name: "Salesforce India", rating: 4.6, hub: "HITEC City, Hyderabad", domains: ["enterprise", "cloud-devops", "backend", "fullstack"] },
+      { name: "Uber Hyderabad Tech", rating: 4.5, hub: "Madhapur, Hyderabad", domains: ["backend", "mobile", "systems", "cloud-devops"] },
+      { name: "Qualcomm India", rating: 4.4, hub: "Mindspace IT Park, Hyderabad", domains: ["systems", "mobile", "ai-data"] },
+      { name: "Tata Consultancy Services", rating: 4.0, hub: "Adibatla, Hyderabad", domains: ["enterprise", "fullstack", "qa", "backend"] }
     ]
   },
   "Mumbai": {
     hubName: "Financial Tech Hub (BKC, Powai, Andheri East, Navi Mumbai)",
     companies: [
-      { name: "Jio Platforms", logo: "🌐", rating: 4.2, hub: "Reliance Corporate Park, Navi Mumbai", domains: ["fullstack", "mobile", "cloud-devops", "ai-data", "security"] },
-      { name: "Tata Digital", logo: "💠", rating: 4.3, hub: "BKC, Mumbai", domains: ["fullstack", "frontend", "mobile", "product", "backend"] },
-      { name: "Dream11", logo: "🏆", rating: 4.5, hub: "BKC, Mumbai", domains: ["backend", "mobile", "cloud-devops", "frontend", "ai-data"] },
-      { name: "BookMyShow", logo: "🎟️", rating: 4.3, hub: "Andheri East, Mumbai", domains: ["frontend", "mobile", "backend", "fullstack"] },
-      { name: "Kotak Mahindra Bank Tech", logo: "🏦", rating: 4.2, hub: "Malad, Mumbai", domains: ["enterprise", "security", "backend", "mobile"] },
-      { name: "BillDesk", logo: "🧾", rating: 4.1, hub: "Lower Parel, Mumbai", domains: ["backend", "security", "fullstack"] },
-      { name: "LTIMindtree", logo: "🏢", rating: 4.0, hub: "Powai, Mumbai", domains: ["enterprise", "cloud-devops", "fullstack", "qa"] }
+      { name: "Jio Platforms", rating: 4.2, hub: "Reliance Corporate Park, Navi Mumbai", domains: ["fullstack", "mobile", "cloud-devops", "ai-data", "security"] },
+      { name: "Tata Digital", rating: 4.3, hub: "BKC, Mumbai", domains: ["fullstack", "frontend", "mobile", "product", "backend"] },
+      { name: "Dream11", rating: 4.5, hub: "BKC, Mumbai", domains: ["backend", "mobile", "cloud-devops", "frontend", "ai-data"] },
+      { name: "BookMyShow", rating: 4.3, hub: "Andheri East, Mumbai", domains: ["frontend", "mobile", "backend", "fullstack"] },
+      { name: "Kotak Mahindra Bank Tech", rating: 4.2, hub: "Malad, Mumbai", domains: ["enterprise", "security", "backend", "mobile"] },
+      { name: "BillDesk", rating: 4.1, hub: "Lower Parel, Mumbai", domains: ["backend", "security", "fullstack"] },
+      { name: "LTIMindtree", rating: 4.0, hub: "Powai, Mumbai", domains: ["enterprise", "cloud-devops", "fullstack", "qa"] }
     ]
   },
   "Pune": {
     hubName: "Automotive & IT Hub (Hinjawadi IT Park, Magarpatta, Kharadi)",
     companies: [
-      { name: "Persistent Systems", logo: "💡", rating: 4.3, hub: "Hinjawadi Phase 1, Pune", domains: ["cloud-devops", "fullstack", "ai-data", "security", "enterprise"] },
-      { name: "Barclays Global Tech", logo: "🏛️", rating: 4.4, hub: "Kharadi EON IT Park, Pune", domains: ["backend", "security", "enterprise", "cloud-devops"] },
-      { name: "Bajaj Finserv Health", logo: "🩺", rating: 4.3, hub: "Viman Nagar, Pune", domains: ["fullstack", "mobile", "backend", "frontend"] },
-      { name: "Veritas Technologies", logo: "🔒", rating: 4.4, hub: "Baner, Pune", domains: ["cloud-devops", "systems", "security", "backend"] },
-      { name: "Cybage Software", logo: "💻", rating: 4.1, hub: "Kalyani Nagar, Pune", domains: ["fullstack", "qa", "frontend", "backend"] },
-      { name: "Tech Mahindra", logo: "⚙️", rating: 4.0, hub: "Hinjawadi Phase 3, Pune", domains: ["enterprise", "cloud-devops", "qa", "mobile"] }
+      { name: "Persistent Systems", rating: 4.3, hub: "Hinjawadi Phase 1, Pune", domains: ["cloud-devops", "fullstack", "ai-data", "security", "enterprise"] },
+      { name: "Barclays Global Tech", rating: 4.4, hub: "Kharadi EON IT Park, Pune", domains: ["backend", "security", "enterprise", "cloud-devops"] },
+      { name: "Bajaj Finserv Health", rating: 4.3, hub: "Viman Nagar, Pune", domains: ["fullstack", "mobile", "backend", "frontend"] },
+      { name: "Veritas Technologies", rating: 4.4, hub: "Baner, Pune", domains: ["cloud-devops", "systems", "security", "backend"] },
+      { name: "Cybage Software", rating: 4.1, hub: "Kalyani Nagar, Pune", domains: ["fullstack", "qa", "frontend", "backend"] },
+      { name: "Tech Mahindra", rating: 4.0, hub: "Hinjawadi Phase 3, Pune", domains: ["enterprise", "cloud-devops", "qa", "mobile"] }
     ]
   },
   "Kolkata": {
     hubName: "Eastern Tech Corridor (Salt Lake Sector V, Rajarhat New Town)",
     companies: [
-      { name: "Tata Consultancy Services", logo: "💼", rating: 4.1, hub: "Gitanjali Park, Rajarhat, Kolkata", domains: ["enterprise", "fullstack", "cloud-devops", "ai-data", "qa"] },
-      { name: "Cognizant India", logo: "🌐", rating: 4.1, hub: "Sector V, Salt Lake, Kolkata", domains: ["fullstack", "backend", "qa", "cloud-devops", "mobile"] },
-      { name: "Wipro Technologies", logo: "🏢", rating: 4.0, hub: "Sector V, Salt Lake, Kolkata", domains: ["enterprise", "cloud-devops", "security", "qa"] },
-      { name: "PwC India Tech Centre", logo: "📊", rating: 4.3, hub: "Sector V, Salt Lake, Kolkata", domains: ["ai-data", "security", "cloud-devops", "enterprise"] },
-      { name: "ITC Infotech", logo: "🛍️", rating: 4.0, hub: "Rajarhat New Town, Kolkata", domains: ["enterprise", "fullstack", "data-science", "backend"] },
-      { name: "IBM India", logo: "💻", rating: 4.3, hub: "Millennium Park, Sector V, Kolkata", domains: ["cloud-devops", "ai-data", "backend", "systems"] },
-      { name: "Capgemini Kolkata", logo: "🔷", rating: 4.0, hub: "Unitech Infospace, New Town, Kolkata", domains: ["enterprise", "fullstack", "qa", "mobile"] }
+      { name: "Tata Consultancy Services", rating: 4.1, hub: "Gitanjali Park, Rajarhat, Kolkata", domains: ["enterprise", "fullstack", "cloud-devops", "ai-data", "qa"] },
+      { name: "Cognizant India", rating: 4.1, hub: "Sector V, Salt Lake, Kolkata", domains: ["fullstack", "backend", "qa", "cloud-devops", "mobile"] },
+      { name: "Wipro Technologies", rating: 4.0, hub: "Sector V, Salt Lake, Kolkata", domains: ["enterprise", "cloud-devops", "security", "qa"] },
+      { name: "PwC India Tech Centre", rating: 4.3, hub: "Sector V, Salt Lake, Kolkata", domains: ["ai-data", "security", "cloud-devops", "enterprise"] },
+      { name: "ITC Infotech", rating: 4.0, hub: "Rajarhat New Town, Kolkata", domains: ["enterprise", "fullstack", "data-science", "backend"] },
+      { name: "IBM India", rating: 4.3, hub: "Millennium Park, Sector V, Kolkata", domains: ["cloud-devops", "ai-data", "backend", "systems"] },
+      { name: "Capgemini Kolkata", rating: 4.0, hub: "Unitech Infospace, New Town, Kolkata", domains: ["enterprise", "fullstack", "qa", "mobile"] }
     ]
   },
   "Chennai": {
     hubName: "SaaS & Product Corridor (OMR IT Expressway, Guindy, Siruseri)",
     companies: [
-      { name: "Zoho Corporation", logo: "📦", rating: 4.6, hub: "Estancia IT Park, Guduvanchery, Chennai", domains: ["fullstack", "backend", "frontend", "mobile", "systems", "product"] },
-      { name: "Freshworks", logo: "⚡", rating: 4.5, hub: "Global Infocity Park, Perungudi, Chennai", domains: ["fullstack", "cloud-devops", "frontend", "mobile", "product"] },
-      { name: "PayPal India", logo: "💳", rating: 4.5, hub: "Sholinganallur, OMR, Chennai", domains: ["backend", "security", "ai-data", "cloud-devops"] },
-      { name: "Amazon Chennai", logo: "📦", rating: 4.4, hub: "SP Infocity, Perungudi, Chennai", domains: ["cloud-devops", "backend", "qa"] },
-      { name: "HCL Technologies", logo: "🌐", rating: 4.0, hub: "Navalur, OMR, Chennai", domains: ["enterprise", "cloud-devops", "systems", "qa"] }
+      { name: "Zoho Corporation", rating: 4.6, hub: "Estancia IT Park, Guduvanchery, Chennai", domains: ["fullstack", "backend", "frontend", "mobile", "systems", "product"] },
+      { name: "Freshworks", rating: 4.5, hub: "Global Infocity Park, Perungudi, Chennai", domains: ["fullstack", "cloud-devops", "frontend", "mobile", "product"] },
+      { name: "PayPal India", rating: 4.5, hub: "Sholinganallur, OMR, Chennai", domains: ["backend", "security", "ai-data", "cloud-devops"] },
+      { name: "Amazon Chennai", rating: 4.4, hub: "SP Infocity, Perungudi, Chennai", domains: ["cloud-devops", "backend", "qa"] },
+      { name: "HCL Technologies", rating: 4.0, hub: "Navalur, OMR, Chennai", domains: ["enterprise", "cloud-devops", "systems", "qa"] }
     ]
   },
   "Remote": {
     hubName: "All-India Remote & Work-from-Anywhere Tech Hub",
     companies: [
-      { name: "BrowserStack", logo: "🧪", rating: 4.5, hub: "Remote (All India)", domains: ["fullstack", "qa", "cloud-devops", "backend", "frontend"] },
-      { name: "Postman", logo: "🚀", rating: 4.6, hub: "Remote (All India)", domains: ["backend", "frontend", "fullstack", "product", "qa"] },
-      { name: "Hasura", logo: "⚡", rating: 4.7, hub: "Remote (All India)", domains: ["backend", "systems", "cloud-devops", "fullstack"] },
-      { name: "Atlassian", logo: "🔷", rating: 4.6, hub: "Remote (All India)", domains: ["fullstack", "frontend", "cloud-devops", "qa", "product"] },
-      { name: "GitLab", logo: "🦊", rating: 4.6, hub: "Remote (Global)", domains: ["cloud-devops", "backend", "security", "frontend"] }
+      { name: "BrowserStack", rating: 4.5, hub: "Remote (All India)", domains: ["fullstack", "qa", "cloud-devops", "backend", "frontend"] },
+      { name: "Postman", rating: 4.6, hub: "Remote (All India)", domains: ["backend", "frontend", "fullstack", "product", "qa"] },
+      { name: "Hasura", rating: 4.7, hub: "Remote (All India)", domains: ["backend", "systems", "cloud-devops", "fullstack"] },
+      { name: "Atlassian", rating: 4.6, hub: "Remote (All India)", domains: ["fullstack", "frontend", "cloud-devops", "qa", "product"] },
+      { name: "GitLab", rating: 4.6, hub: "Remote (Global)", domains: ["cloud-devops", "backend", "security", "frontend"] }
     ]
   }
 };
@@ -243,7 +243,6 @@ export function generateLiveJobs(params = {}) {
         domainTag: cityData.hubName,
         roleCategory: targetDomain,
         company: comp.name,
-        companyLogo: comp.logo,
         companyRating: comp.rating,
         verified: true,
         officeHub: comp.hub,
@@ -260,7 +259,7 @@ export function generateLiveJobs(params = {}) {
         matchPercentage: matchPct,
         openings: Math.floor(Math.random() * 3) + 1,
         postedAgo: idx === 0 ? 'Just now' : '1 day ago',
-        badge: matchPct >= 70 ? '⭐ Strong Match' : '⚡ Skill Match',
+        badge: matchPct >= 70 ? 'Strong Match' : 'Skill Match',
         isInternshalaCertified: isIntern,
         applyUrl: `https://www.google.com/search?q=${searchQuery}+jobs`,
         internshalaUrl: `https://internshala.com/internships/keywords-${encodeURIComponent(title)}-in-${encodeURIComponent(city)}`,

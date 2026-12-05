@@ -1,65 +1,58 @@
-import { useRef, useState } from 'react';
-import { 
-  Award, 
-  Printer, 
+import { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
   Download,
-  X, 
-  CheckCircle2, 
-  XCircle, 
-  FileText, 
-  Brain, 
-  Layers, 
-  FileCheck2, 
-  Cpu, 
   Loader2,
-  Sparkles,
-  Zap,
-  TrendingUp,
-  Compass
+  Printer,
+  X,
+  XCircle,
 } from 'lucide-react';
 import { downloadElementAsPdf } from '../services/pdfGenerator';
-import { useTheme } from '../context/ThemeContext';
 
 export default function AuditReportModal({ analysisResult, onClose }) {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const reportRef = useRef(null);
-  const { isDark } = useTheme();
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   if (!analysisResult || !analysisResult.atsScore) return null;
 
-  const { 
-    atsScore, 
-    candidate, 
-    targetJob, 
-    skillGap, 
-    geminiInsights, 
-    extractedSkills = [], 
-    resumeFeatures,
-    careerRecommendations 
+  const {
+    atsScore,
+    candidate,
+    targetJob,
+    skillGap,
+    geminiInsights,
+    careerRecommendations,
   } = analysisResult;
 
-  const breakdown = atsScore.breakdown;
-
-  // Accurate candidate profile information
-  const candidateName = candidate?.name && candidate.name.trim().length > 1 ? candidate.name.trim() : 'Candidate Profile';
+  const breakdown = atsScore.breakdown || {};
+  const candidateName =
+    candidate?.name && candidate.name.trim().length > 1 ? candidate.name.trim() : 'Candidate Profile';
   const candidateEmail = candidate?.email || null;
   const candidatePhone = candidate?.phone || null;
   const targetRole = targetJob?.title || 'Full Stack MERN Developer';
 
-  // Check if insights came from real Gemini API or the fallback synthesizer
-  const isGeminiVerified = geminiInsights?.source && geminiInsights.source.toLowerCase().includes('gemini') && !geminiInsights.source.toLowerCase().includes('synthesized');
+  const isGeminiVerified =
+    geminiInsights?.source &&
+    geminiInsights.source.toLowerCase().includes('gemini') &&
+    !geminiInsights.source.toLowerCase().includes('synthesized');
 
-  // Career match top 3
   const topRecs = careerRecommendations?.top3 || careerRecommendations?.top5 || [];
 
-  // Direct 1-Click High-DPI Full-Detail PDF Download
   const handleDownloadPdf = async () => {
     if (isGeneratingPdf) return;
     setIsGeneratingPdf(true);
     try {
       const safeName = candidateName.replace(/\s+/g, '_');
       const fileName = `ATS_Audit_Report_${safeName}.pdf`;
-      // Pass analysisResult so the programmatic PDF renderer can access all data
       await downloadElementAsPdf(reportRef.current, fileName, analysisResult);
     } catch (err) {
       console.error('Download PDF error:', err);
@@ -69,7 +62,6 @@ export default function AuditReportModal({ analysisResult, onClose }) {
     }
   };
 
-  // Safe Isolated Print Preview
   const handlePrint = () => {
     if (!reportRef.current) {
       window.print();
@@ -84,7 +76,7 @@ export default function AuditReportModal({ analysisResult, onClose }) {
 
     const reportHtml = reportRef.current.outerHTML;
     const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
-      .map(el => el.outerHTML)
+      .map((el) => el.outerHTML)
       .join('\n');
 
     printWindow.document.write(`
@@ -98,7 +90,7 @@ export default function AuditReportModal({ analysisResult, onClose }) {
               margin: 0;
               padding: 12mm;
               background: #ffffff !important;
-              color: #1a1a1a !important;
+              color: #0f172a !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
@@ -108,7 +100,7 @@ export default function AuditReportModal({ analysisResult, onClose }) {
               border: none !important;
               padding: 0 !important;
               background: #ffffff !important;
-              color: #1a1a1a !important;
+              color: #0f172a !important;
               box-sizing: border-box !important;
             }
           </style>
@@ -129,254 +121,226 @@ export default function AuditReportModal({ analysisResult, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 dark:bg-[#0B1220]/85 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-4xl max-h-[96vh] flex flex-col bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] rounded-2xl shadow-2xl overflow-hidden">
-        
-        {/* Modal Top Bar (Hidden on Print) */}
-        <div className="no-print flex items-center justify-between px-5 py-3.5 bg-[#F8FAFC] dark:bg-[#0B1220] border-b border-[#E2E8F0] dark:border-[#253247] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#2563EB] dark:bg-[#2563EB] text-white dark:text-white flex items-center justify-center font-black">
-              <Award className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-sm text-[#1E293B] dark:text-white block">Official ATS Audit Report</span>
-              <span className="text-[11px] text-[#64748B] dark:text-[#DBEAFE]">Comprehensive Full-Detail Analysis & Export</span>
-            </div>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="audit-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-4xl max-h-[95vh] flex flex-col bg-card border border-line rounded-xl shadow-[var(--shadow-modal)] overflow-hidden"
+      >
+        {/* Top Bar */}
+        <div className="no-print flex items-center justify-between px-5 py-3.5 bg-surface border-b border-line shrink-0 gap-3">
+          <div className="min-w-0">
+            <span id="audit-modal-title" className="font-semibold text-sm text-ink block truncate">
+              ATS Audit Report
+            </span>
+            <span className="text-[11px] text-ink-secondary block truncate">
+              Full evaluation summary &amp; PDF export
+            </span>
           </div>
-          
-          <div className="flex items-center gap-2">
-            {/* Direct 1-Click PDF Download Button */}
+
+          <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={handleDownloadPdf}
               disabled={isGeneratingPdf}
-              className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#2563EB] dark:hover:bg-[#2563EB] text-white dark:text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs active:scale-95 disabled:opacity-60"
-              title="Download direct high-resolution PDF document"
+              className="px-3.5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60"
             >
               {isGeneratingPdf ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Generating PDF...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+                  <span>Generating...</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
                   <span>Download PDF</span>
                 </>
               )}
             </button>
 
-            {/* Print Button */}
             <button
+              type="button"
               onClick={handlePrint}
-              className="px-3.5 py-2 rounded-lg bg-white dark:bg-[#111C2E] hover:bg-gray-100 dark:hover:bg-[#182438] text-[#1E293B] dark:text-white text-xs font-semibold flex items-center gap-1.5 transition-all border border-[#E2E8F0] dark:border-[#253247]"
-              title="Print document"
+              className="px-3 py-2 rounded-lg bg-card hover:bg-elevated text-ink text-xs font-medium flex items-center gap-1.5 transition-colors border border-line"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
               <span className="hidden sm:inline">Print</span>
             </button>
 
-            {/* Close Button */}
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[#64748B] dark:text-white hover:bg-gray-200 dark:hover:bg-[#111C2E] transition-colors"
-              title="Close Audit Report"
+              aria-label="Close audit report"
+              className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-elevated transition-colors"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" strokeWidth={1.85} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* FULL DETAIL AUDIT PRINT & CAPTURE ROOT */}
-        <div 
+        {/* Printable Root */}
+        <div
           ref={reportRef}
-          id="audit-print-root" 
-          className="flex-1 overflow-y-auto p-6 sm:p-8 bg-white dark:bg-[#0B1220] text-[#1E293B] dark:text-white space-y-6 print:p-0 print:space-y-4"
+          id="audit-print-root"
+          className="flex-1 overflow-y-auto p-6 sm:p-8 bg-canvas text-ink space-y-6 print:p-0 print:space-y-4"
         >
-          
-          {/* 1. Header Banner & Aggregate ATS Score */}
-          <div className="border-b border-[#E2E8F0] dark:border-[#253247] pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-[#DBEAFE] dark:bg-[#0B1220] border border-[#BFDBFE] dark:border-[#253247] text-[#1D4ED8] dark:text-[#2563EB] text-xs font-mono font-bold">
-                <FileText className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#2563EB]" />
-                OFFICIAL ATS COMPLIANCE AUDIT REPORT
+          {/* 1. Header & Score */}
+          <div className="border-b border-line pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="inline-block px-2.5 py-1 rounded-md bg-accent-soft border border-accent-border text-accent-ink text-[11px] font-mono font-semibold">
+                OFFICIAL ATS AUDIT REPORT
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] dark:text-white leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-ink leading-tight m-0">
                 {candidateName}
               </h1>
               <div className="flex items-center gap-2 flex-wrap">
-                <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#DBEAFE]">
-                  Target Industry Role: <strong className="text-[#2563EB] dark:text-[#2563EB]">{targetRole}</strong> • Evaluation Date: {new Date().toLocaleDateString()}
+                <p className="text-xs sm:text-sm text-ink-secondary m-0">
+                  Target Role: <strong className="font-semibold text-ink">{targetRole}</strong> • {new Date().toLocaleDateString()}
                 </p>
-                {isGeminiVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700">
-                    <Sparkles className="w-3 h-3" /> Gemini AI Verified
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
-                    <Brain className="w-3 h-3" /> NLP Synthesized
-                  </span>
-                )}
+                <span
+                  className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-medium border ${
+                    isGeminiVerified
+                      ? 'bg-accent-soft text-accent-ink border-accent-border'
+                      : 'bg-surface text-ink-secondary border-line'
+                  }`}
+                >
+                  {isGeminiVerified ? 'AI Verified' : 'NLP Synthesized'}
+                </span>
               </div>
             </div>
 
-            <div className="text-left sm:text-right bg-[#F8FAFC] dark:bg-[#0B1220] p-4 rounded-xl border border-[#E2E8F0] dark:border-[#253247] shrink-0 shadow-xs">
-              <div className="text-4xl font-black font-mono text-[#2563EB] dark:text-[#2563EB] leading-none">
+            <div className="text-left sm:text-right bg-surface p-4 rounded-xl border border-line shrink-0">
+              <div className="text-3xl font-semibold font-mono text-accent-ink leading-none tabular-nums">
                 {atsScore.percentage}%
               </div>
-              <div className="text-xs text-[#64748B] dark:text-[#DBEAFE] font-medium mt-1">Aggregate ATS Score</div>
-              <div className="text-xs font-bold text-[#1E293B] dark:text-white mt-0.5">{atsScore.tier}</div>
+              <div className="text-[11px] text-ink-secondary font-medium mt-1.5">Aggregate ATS Score</div>
+              <div className="text-xs font-semibold text-ink mt-0.5">{atsScore.tier}</div>
             </div>
           </div>
 
-          {/* 2. Candidate & Document Specs */}
+          {/* 2. Candidate Specs */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
             {candidateEmail && (
-              <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247]">
-                <span className="text-[#94A3B8] dark:text-[#BFDBFE] block text-[10px] font-medium">Candidate Email</span>
-                <span className="font-bold text-[#1E293B] dark:text-white text-xs truncate block mt-0.5">{candidateEmail}</span>
+              <div className="p-3 rounded-lg bg-surface border border-line">
+                <span className="text-ink-muted block text-[10px] font-medium">Email</span>
+                <span className="font-medium text-ink text-xs truncate block mt-0.5">{candidateEmail}</span>
               </div>
             )}
             {candidatePhone && (
-              <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247]">
-                <span className="text-[#94A3B8] dark:text-[#BFDBFE] block text-[10px] font-medium">Contact Phone</span>
-                <span className="font-bold text-[#1E293B] dark:text-white text-xs truncate block mt-0.5">{candidatePhone}</span>
+              <div className="p-3 rounded-lg bg-surface border border-line">
+                <span className="text-ink-muted block text-[10px] font-medium">Phone</span>
+                <span className="font-medium text-ink text-xs truncate block mt-0.5">{candidatePhone}</span>
               </div>
             )}
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247]">
-              <span className="text-[#94A3B8] dark:text-[#BFDBFE] block text-[10px] font-medium">Target Role</span>
-              <span className="font-bold text-[#2563EB] dark:text-[#2563EB] text-xs truncate block mt-0.5">{targetRole}</span>
-            </div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247]">
-              <span className="text-[#94A3B8] dark:text-[#BFDBFE] block text-[10px] font-medium">Verification Status</span>
-              <span className="font-bold text-[#2563EB] dark:text-[#2563EB] flex items-center gap-1 text-xs mt-0.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> NLP Verified
+            <div className="p-3 rounded-lg bg-surface border border-line">
+              <span className="text-ink-muted block text-[10px] font-medium">Verification</span>
+              <span className="font-medium text-tone-success-text inline-flex items-center gap-1 text-xs mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
+                <span>NLP Verified</span>
               </span>
             </div>
           </div>
 
-          {/* 3. 4-Factor Explainable Scoring Breakdown */}
+          {/* 3. 4-Factor Breakdown */}
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-[#1E293B] dark:text-[#2563EB] uppercase tracking-wider flex items-center gap-1.5">
-                <Cpu className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-                <span>Multi-Factor ATS Compatibility Scoring</span>
-              </h3>
-            </div>
+            <h3 className="text-xs font-semibold text-ink uppercase tracking-wider m-0">
+              Multi-Factor ATS Scoring
+            </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-[11px] text-[#64748B] dark:text-[#BFDBFE] font-medium">
-                  <span>Keyword Matching (30%)</span>
+              {[
+                { label: 'Keyword Match (30%)', val: breakdown?.keywordMatch?.percentage || 0, sub: `${breakdown?.keywordMatch?.matched?.length || 0} skills` },
+                { label: 'Semantic Vector (35%)', val: breakdown?.semanticSimilarity?.percentage || 0, sub: 'Cosine match' },
+                { label: 'Structure (20%)', val: breakdown?.sectionCompleteness?.percentage || 0, sub: 'Headers checked' },
+                { label: 'Formatting (15%)', val: breakdown?.formattingReadability?.percentage || 0, sub: 'Metrics & clarity' },
+              ].map((item) => (
+                <div key={item.label} className="p-3.5 rounded-xl bg-surface border border-line text-center space-y-1">
+                  <div className="text-[11px] text-ink-secondary font-medium">{item.label}</div>
+                  <span className="text-2xl font-semibold text-ink font-mono block leading-tight tabular-nums">
+                    {item.val}%
+                  </span>
+                  <span className="text-[11px] text-ink-muted block">{item.sub}</span>
                 </div>
-                <span className="text-2xl font-black text-[#1E293B] dark:text-[#2563EB] font-mono block leading-tight">{breakdown?.keywordMatch?.percentage || 0}%</span>
-                <span className="text-[11px] text-[#64748B] dark:text-white block">{breakdown?.keywordMatch?.matched?.length || 0} skills aligned</span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-[11px] text-[#64748B] dark:text-[#BFDBFE] font-medium">
-                  <span>Semantic Vector (35%)</span>
-                </div>
-                <span className="text-2xl font-black text-[#1E293B] dark:text-[#2563EB] font-mono block leading-tight">{breakdown?.semanticSimilarity?.percentage || 0}%</span>
-                <span className="text-[11px] text-[#64748B] dark:text-white block">Cosine Relevance</span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-[11px] text-[#64748B] dark:text-[#BFDBFE] font-medium">
-                  <span>Section Structure (20%)</span>
-                </div>
-                <span className="text-2xl font-black text-[#1E293B] dark:text-[#2563EB] font-mono block leading-tight">{breakdown?.sectionCompleteness?.percentage || 0}%</span>
-                <span className="text-[11px] text-[#64748B] dark:text-white block">Headers Validated</span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-[11px] text-[#64748B] dark:text-[#BFDBFE] font-medium">
-                  <span>Formatting Fidelity (15%)</span>
-                </div>
-                <span className="text-2xl font-black text-[#1E293B] dark:text-[#2563EB] font-mono block leading-tight">{breakdown?.formattingReadability?.percentage || 0}%</span>
-                <span className="text-[11px] text-[#64748B] dark:text-white block">Quantifiable Impact</span>
-              </div>
+              ))}
             </div>
           </div>
 
-          {/* 4. Complete Skill Matrix & Gap Analysis */}
+          {/* 4. Skill Matrix */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            
-            {/* Matched Skills */}
-            <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] space-y-2">
+            <div className="p-4 rounded-xl bg-surface border border-line space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-[#1D4ED8] dark:text-white text-xs flex items-center gap-1.5 uppercase">
-                  <CheckCircle2 className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" /> Verified Matched Skills ({skillGap?.matchedSkills?.length || 0}):
+                <span className="font-semibold text-tone-success-text text-xs flex items-center gap-1.5 uppercase">
+                  <CheckCircle2 className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                  <span>Matched Skills ({skillGap?.matchedSkills?.length || 0})</span>
                 </span>
-                <span className="text-[11px] text-[#2563EB] dark:text-[#2563EB] font-semibold">Matched</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(skillGap?.matchedSkills || []).map((s, idx) => (
-                  <span key={idx} className="px-2.5 py-1 rounded bg-[#DBEAFE] dark:bg-[#0B1220] text-[#1D4ED8] dark:text-white font-mono text-[11px] border border-[#BFDBFE] dark:border-[#253247]">
-                    ✓ {s}
+                  <span
+                    key={idx}
+                    className="px-2 py-1 rounded bg-card text-ink font-mono text-[11px] border border-line inline-flex items-center gap-1"
+                  >
+                    <Check className="w-3 h-3 text-tone-success-text" strokeWidth={2.2} aria-hidden="true" />
+                    <span>{s}</span>
                   </span>
                 ))}
               </div>
             </div>
 
-            {/* Missing Gaps */}
-            <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] space-y-2">
+            <div className="p-4 rounded-xl bg-surface border border-line space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-red-600 dark:text-[#EF4444] text-xs flex items-center gap-1.5 uppercase">
-                  <XCircle className="w-4 h-4 text-red-500" /> Critical Target Skill Gaps ({skillGap?.missingSkills?.length || 0}):
+                <span className="font-semibold text-tone-error-text text-xs flex items-center gap-1.5 uppercase">
+                  <XCircle className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                  <span>Skill Gaps ({skillGap?.missingSkills?.length || 0})</span>
                 </span>
-                <span className="text-[11px] text-red-600 dark:text-[#EF4444] font-semibold">Missing</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(skillGap?.missingSkills || []).length > 0 ? (
                   skillGap.missingSkills.map((s, idx) => (
-                    <span key={idx} className="px-2.5 py-1 rounded bg-red-50 dark:bg-[#0B1220] text-red-700 dark:text-[#2563EB] font-mono text-[11px] border border-red-200 dark:border-[#253247]">
-                      + {s}
+                    <span
+                      key={idx}
+                      className="px-2 py-1 rounded bg-card text-tone-error-text font-mono text-[11px] border border-tone-error-border inline-flex items-center gap-1"
+                    >
+                      <span>{s}</span>
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-[#1D4ED8] dark:text-white italic">Zero missing skills. 100% target role keyword alignment!</span>
+                  <span className="text-xs text-tone-success-text">100% target role skill alignment.</span>
                 )}
               </div>
             </div>
-
           </div>
 
-          {/* 5. Executive AI Recruiter Verdict & Critique */}
+          {/* 5. Recruiter Assessment */}
           {geminiInsights && (
-            <div className="p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] space-y-3">
+            <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-xs font-bold text-[#1E293B] dark:text-[#2563EB] uppercase tracking-wide flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-                  <span>Executive Recruiter Assessment & Hiring Verdict</span>
+                <span className="text-xs font-semibold text-ink uppercase tracking-wide">
+                  Executive Recruiter Assessment
                 </span>
-                <div className="flex items-center gap-2">
-                  {isGeminiVerified ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700">
-                      <Sparkles className="w-3 h-3" /> {geminiInsights.source}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
-                      <Brain className="w-3 h-3" /> NLP Synthesized
-                    </span>
-                  )}
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#DBEAFE] dark:bg-[#2563EB] text-[#1D4ED8] dark:text-white">
-                    ★ {geminiInsights.recruiterHiringVerdict || 'Strong Contender'}
-                  </span>
-                </div>
+                <span className="px-3 py-1 rounded-full text-xs font-medium bg-accent-soft text-accent-ink border border-accent-border">
+                  {geminiInsights.recruiterHiringVerdict || 'Strong Contender'}
+                </span>
               </div>
-              <p className="text-xs sm:text-sm text-[#1E293B] dark:text-white leading-relaxed">
-                {geminiInsights.executiveCritique || 'Candidate profile demonstrates strong technical foundation with clear potential for the target engineering role.'}
+
+              <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed m-0">
+                {geminiInsights.executiveCritique ||
+                  'Candidate profile demonstrates a strong technical foundation for the target engineering role.'}
               </p>
 
-              {/* Strengths & Weaknesses */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line">
                 {geminiInsights.keyStrengths && (
-                  <div className="space-y-1 text-xs">
-                    <span className="font-bold text-[#1D4ED8] dark:text-[#2563EB] block">Key Strengths:</span>
-                    <ul className="space-y-1 text-[#1E293B] dark:text-white">
+                  <div className="space-y-1.5 text-xs">
+                    <span className="font-semibold text-tone-success-text block">Key Strengths</span>
+                    <ul className="space-y-1 text-ink-secondary m-0 p-0 list-none">
                       {geminiInsights.keyStrengths.slice(0, 2).map((st, i) => (
                         <li key={i} className="flex items-start gap-1.5">
-                          <span className="text-[#2563EB] font-bold">✓</span>
+                          <Check className="w-3.5 h-3.5 text-tone-success-text shrink-0 mt-0.5" strokeWidth={2.2} aria-hidden="true" />
                           <span>{st}</span>
                         </li>
                       ))}
@@ -384,13 +348,12 @@ export default function AuditReportModal({ analysisResult, onClose }) {
                   </div>
                 )}
                 {geminiInsights.criticalWeaknesses && (
-                  <div className="space-y-1 text-xs">
-                    <span className="font-bold text-red-600 dark:text-[#EF4444] block">Actionable Enhancements:</span>
-                    <ul className="space-y-1 text-[#1E293B] dark:text-white">
+                  <div className="space-y-1.5 text-xs">
+                    <span className="font-semibold text-tone-error-text block">Actionable Improvements</span>
+                    <ul className="space-y-1 text-ink-secondary m-0 pl-4 list-disc">
                       {geminiInsights.criticalWeaknesses.slice(0, 2).map((cw, i) => (
-                        <li key={i} className="flex items-start gap-1.5">
-                          <span className="text-red-500 font-bold">!</span>
-                          <span>{cw}</span>
+                        <li key={i}>
+                          {cw}
                         </li>
                       ))}
                     </ul>
@@ -400,22 +363,21 @@ export default function AuditReportModal({ analysisResult, onClose }) {
             </div>
           )}
 
-          {/* 6. AI Rewritten High-Impact Bullets (Google XYZ Formula) */}
+          {/* 6. Rewritten Bullets */}
           {geminiInsights?.rewrittenBulletPoints?.length > 0 && (
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold text-[#1E293B] dark:text-white uppercase tracking-wide flex items-center gap-1.5">
-                <Zap className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-                <span>AI Rewritten High-Impact Bullet Points (Google XYZ Formula)</span>
+              <h3 className="text-xs font-semibold text-ink uppercase tracking-wide m-0">
+                Rewritten Impact Bullet Points
               </h3>
 
               <div className="space-y-2 text-xs">
                 {geminiInsights.rewrittenBulletPoints.slice(0, 2).map((item, idx) => (
-                  <div key={idx} className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] space-y-1.5">
-                    <div className="text-[11px] text-red-600 dark:text-[#EF4444]">
-                      <span className="font-bold">Original:</span> "{item.original}"
+                  <div key={idx} className="p-3.5 rounded-xl bg-surface border border-line space-y-1.5">
+                    <div className="text-[11px] text-tone-error-text">
+                      <span className="font-semibold">Original:</span> "{item.original}"
                     </div>
-                    <div className="text-[11px] font-bold text-[#1D4ED8] dark:text-[#2563EB]">
-                      <span>Optimized:</span> "{item.optimized || item.improved}"
+                    <div className="text-[11px] font-medium text-ink">
+                      <span className="text-accent-ink font-semibold">Optimized:</span> "{item.optimized || item.improved}"
                     </div>
                   </div>
                 ))}
@@ -423,44 +385,43 @@ export default function AuditReportModal({ analysisResult, onClose }) {
             </div>
           )}
 
-
-          {/* 8. Top Recommended Career Trajectories */}
+          {/* 7. Career Trajectories */}
           {topRecs.length > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-xs font-bold text-[#1E293B] dark:text-white uppercase tracking-wide flex items-center gap-1.5">
-                <Compass className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-                <span>Top Matched Career Trajectories</span>
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold text-ink uppercase tracking-wide m-0">
+                Top Matched Career Trajectories
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 {topRecs.slice(0, 3).map((rec, rIdx) => (
-                  <div key={rIdx} className="p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247]">
-                    <span className="font-bold text-[#1E293B] dark:text-white block truncate">{rec.title}</span>
-                    <span className="text-[11px] text-[#2563EB] dark:text-[#2563EB] font-semibold">{rec.matchPercentage || 80}% Trajectory Fit</span>
+                  <div key={rIdx} className="p-3 rounded-xl bg-surface border border-line">
+                    <span className="font-semibold text-ink block truncate">{rec.title}</span>
+                    <span className="text-[11px] text-accent-ink font-medium">
+                      {rec.matchPercentage || 80}% trajectory fit
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* 9. Official Sign-off Footer */}
-          <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#253247] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#94A3B8] dark:text-[#BFDBFE]">
+          {/* Footer */}
+          <div className="pt-4 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ink-muted">
             <span>Generated on {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-            <span className="font-mono text-[#2563EB] dark:text-[#2563EB] font-semibold">Official ATS Audit Report • ATSInsight.ai</span>
+            <span className="font-mono font-medium text-ink-secondary">Official ATS Audit Report • ATSInsight</span>
           </div>
-
         </div>
 
-        {/* Modal Bottom Action (Hidden on Print) */}
-        <div className="no-print p-3 bg-[#F8FAFC] dark:bg-[#0B1220] border-t border-[#E2E8F0] dark:border-[#253247] flex justify-end gap-2 shrink-0">
+        {/* Bottom Bar */}
+        <div className="no-print p-3.5 bg-surface border-t border-line flex justify-end shrink-0">
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-white dark:bg-[#111C2E] hover:bg-gray-100 dark:hover:bg-[#182438] text-[#1E293B] dark:text-white text-xs font-semibold transition-colors border border-[#E2E8F0] dark:border-[#253247]"
+            className="px-4 py-2 rounded-lg bg-card hover:bg-elevated text-ink text-xs font-medium transition-colors border border-line"
           >
             Close
           </button>
         </div>
-
       </div>
     </div>
   );

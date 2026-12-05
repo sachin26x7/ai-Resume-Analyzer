@@ -1,18 +1,13 @@
 import { useState } from 'react';
-import { 
-  Sparkles, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Copy, 
-  CheckCheck, 
-  Award, 
-  Zap 
+import {
+  Check,
+  Copy,
 } from 'lucide-react';
 
 export default function GeminiInsightsCard({ geminiInsights }) {
-  if (!geminiInsights) return null;
-
   const [copiedIndex, setCopiedIndex] = useState(null);
+
+  if (!geminiInsights) return null;
 
   const handleCopy = (text, idx) => {
     navigator.clipboard.writeText(text);
@@ -25,175 +20,148 @@ export default function GeminiInsightsCard({ geminiInsights }) {
     recruiterHiringVerdict = 'Strong Contender',
     keyStrengths = [],
     criticalWeaknesses = [],
-    rewrittenBulletPoints = []
+    rewrittenBulletPoints = [],
   } = geminiInsights;
 
-  let verdictColor = 'bg-[#DBEAFE] dark:bg-[#2563EB] text-[#1D4ED8] dark:text-white font-bold';
+  let verdictStyle = 'bg-accent-soft text-accent-ink border-accent-border';
   if (recruiterHiringVerdict.includes('Revisions')) {
-    verdictColor = 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold';
+    verdictStyle = 'bg-tone-error-bg text-tone-error-text border-tone-error-border';
   } else if (recruiterHiringVerdict.includes('Edits') || recruiterHiringVerdict.includes('Minor')) {
-    verdictColor = 'bg-amber-50 dark:bg-[#0B1220] text-amber-800 dark:text-[#2563EB] font-bold border border-amber-200 dark:border-[#253247]';
+    verdictStyle = 'bg-tone-warning-bg text-tone-warning-text border-tone-warning-border';
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div className="bg-white dark:bg-[#111C2E] p-6 sm:p-8 rounded-xl border border-[#E2E8F0] dark:border-[#253247] space-y-6 shadow-xs">
-        
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#253247] pb-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#DBEAFE] dark:bg-[#0B1220] flex items-center justify-center text-[#2563EB] dark:text-[#2563EB] font-bold">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-                  <span>AI Deep Resume Analysis & Recruiter Critique</span>
-                </h3>
-              </div>
-            </div>
-            <p className="text-xs text-[#64748B] dark:text-[#DBEAFE]">
-              Generative AI evaluation providing executive recruiter review and high-impact bullet point rewriting.
-            </p>
-          </div>
-
-          {/* Recruiter Verdict Pill */}
-          <div className="shrink-0 flex items-center gap-2">
-            <span className="text-xs text-[#64748B] dark:text-[#DBEAFE] font-medium">Recruiter Verdict:</span>
-            <span className={`px-3 py-1 rounded-full text-xs font-mono shadow-xs ${verdictColor}`}>
-              ★ {recruiterHiringVerdict}
-            </span>
-          </div>
+    <div className="bg-card p-6 sm:p-7 rounded-xl border border-line shadow-[var(--shadow-card)] space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-ink">
+            AI Resume Critique &amp; Bullet Optimization
+          </h3>
+          <p className="text-xs text-ink-secondary">
+            Executive recruiter evaluation paired with measurable bullet-point rewrites.
+          </p>
         </div>
 
-        {/* Executive Critique Summary */}
-        {executiveCritique && (
-          <div className="p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1E293B] dark:text-[#2563EB] uppercase tracking-wide">
-              <Award className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-              <span>Executive Recruiter Evaluation</span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#1E293B] dark:text-white leading-relaxed font-normal">
-              {executiveCritique}
-            </p>
-          </div>
-        )}
-
-        {/* 2-Column: Key Strengths vs Critical Gaps */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
-          {/* Strengths */}
-          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1D4ED8] dark:text-[#2563EB] uppercase tracking-wide">
-              <CheckCircle2 className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-              <span>Identified Key Strengths</span>
-            </div>
-            <ul className="space-y-2">
-              {keyStrengths.map((item, idx) => (
-                <li key={idx} className="text-xs text-[#1E293B] dark:text-white flex items-start gap-2">
-                  <span className="text-[#2563EB] dark:text-[#2563EB] font-bold shrink-0">✓</span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Weaknesses / Improvements */}
-          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-red-700 dark:text-[#EF4444] uppercase tracking-wide">
-              <AlertTriangle className="w-4 h-4 text-red-600" />
-              <span>Critical Areas for Improvement</span>
-            </div>
-            <ul className="space-y-2">
-              {criticalWeaknesses.map((item, idx) => (
-                <li key={idx} className="text-xs text-[#1E293B] dark:text-white flex items-start gap-2">
-                  <span className="text-red-500 font-bold shrink-0">!</span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
+        <div className="shrink-0 flex items-center gap-2">
+          <span className="text-xs text-ink-muted font-medium">Verdict:</span>
+          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${verdictStyle}`}>
+            {recruiterHiringVerdict}
+          </span>
         </div>
-
-        {/* AI Rewritten Bullet Points */}
-        {rewrittenBulletPoints.length > 0 && (
-          <div className="space-y-3 pt-2">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-[#1E293B] dark:text-white uppercase tracking-wide flex items-center gap-2">
-                <Zap className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
-                <span>AI Rewritten High-Impact Bullet Points (Google XYZ Formula)</span>
-              </h4>
-              <span className="text-[11px] text-[#2563EB] dark:text-[#2563EB] font-mono font-semibold">1-Click Copy</span>
-            </div>
-
-            <div className="space-y-3">
-              {rewrittenBulletPoints.map((item, idx) => (
-                <div 
-                  key={idx} 
-                  className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] space-y-3"
-                >
-                  {(() => {
-                    const optimizedBullet = item.optimized || item.improved || item.original || '';
-                    const rationale = item.rationale || item.reason;
-                    return (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    
-                    {/* Before */}
-                    <div className="p-3 rounded-lg bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] space-y-1">
-                      <span className="text-[10px] font-bold text-red-600 dark:text-[#EF4444] uppercase font-mono block">
-                        Original Bullet (Vague)
-                      </span>
-                      <p className="text-xs text-[#64748B] dark:text-[#DBEAFE] italic">
-                        "{item.original}"
-                      </p>
-                    </div>
-
-                    {/* After */}
-                    <div className="p-3 rounded-lg bg-white dark:bg-[#111C2E] border border-[#E2E8F0] dark:border-[#253247] space-y-1.5 relative group">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-[#1D4ED8] dark:text-[#2563EB] uppercase font-mono block">
-                          Optimized Impact Bullet
-                        </span>
-                        <button
-                          onClick={() => handleCopy(optimizedBullet, idx)}
-                          className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-[#DBEAFE] dark:bg-[#2563EB] text-[#1D4ED8] dark:text-white flex items-center gap-1 transition-all shadow-xs"
-                          title="Copy to clipboard"
-                        >
-                          {copiedIndex === idx ? (
-                            <>
-                              <CheckCheck className="w-3.5 h-3.5 text-[#2563EB]" />
-                              <span>Copied!</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                      <p className="text-xs text-[#1E293B] dark:text-white font-mono font-medium">
-                        "{optimizedBullet}"
-                      </p>
-                      {rationale && (
-                        <p className="text-[11px] text-[#64748B] dark:text-[#DBEAFE] pt-0.5">
-                          💡 <strong className="text-[#2563EB] dark:text-[#2563EB]">Enhancement:</strong> {rationale}
-                        </p>
-                      )}
-                    </div>
-
-                  </div>
-                    );
-                  })()}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-
       </div>
+
+      {/* Executive Critique */}
+      {executiveCritique && (
+        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink uppercase tracking-wide">
+            <span>Executive Recruiter Summary</span>
+          </div>
+          <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed m-0">
+            {executiveCritique}
+          </p>
+        </div>
+      )}
+
+      {/* Strengths vs Areas for Improvement */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-tone-success-text uppercase tracking-wide">
+            <span>Key Strengths</span>
+          </div>
+          <ul className="space-y-2.5 m-0 p-0 list-none">
+            {keyStrengths.map((item, idx) => (
+              <li key={idx} className="text-xs sm:text-[13px] text-ink flex items-start gap-2.5 leading-relaxed">
+                <Check className="w-3.5 h-3.5 text-tone-success-text shrink-0 mt-1" strokeWidth={2.2} aria-hidden="true" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-tone-error-text uppercase tracking-wide">
+            <span>Critical Areas to Improve</span>
+          </div>
+          <ul className="space-y-2.5 m-0 pl-4 list-disc">
+            {criticalWeaknesses.map((item, idx) => (
+              <li key={idx} className="text-xs sm:text-[13px] text-ink leading-relaxed">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* Rewritten Bullet Points */}
+      {rewrittenBulletPoints.length > 0 && (
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-semibold text-ink uppercase tracking-wide">
+              Rewritten Impact Bullets (XYZ Formula)
+            </h4>
+            <span className="text-[11px] text-ink-muted font-medium">1-click copy</span>
+          </div>
+
+          <div className="space-y-3">
+            {rewrittenBulletPoints.map((item, idx) => {
+              const optimizedBullet = item.optimized || item.improved || item.original || '';
+              const rationale = item.rationale || item.reason;
+              const isCopied = copiedIndex === idx;
+
+              return (
+                <div
+                  key={idx}
+                  className="p-4 rounded-xl bg-surface border border-line grid grid-cols-1 md:grid-cols-2 gap-3"
+                >
+                  <div className="p-3.5 rounded-lg bg-card border border-line space-y-1.5">
+                    <span className="text-[10px] font-semibold text-tone-error-text uppercase tracking-wider font-mono block">
+                      Original bullet
+                    </span>
+                    <p className="text-xs text-ink-secondary leading-relaxed m-0">
+                      "{item.original}"
+                    </p>
+                  </div>
+
+                  <div className="p-3.5 rounded-lg bg-card border border-accent-border space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold text-accent-ink uppercase tracking-wider font-mono">
+                        Optimized bullet
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(optimizedBullet, idx)}
+                        className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-accent-soft hover:bg-accent hover:text-white text-accent-ink border border-accent-border flex items-center gap-1.5 transition-colors"
+                        title="Copy optimized bullet"
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="w-3 h-3" strokeWidth={2.2} aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" strokeWidth={1.85} aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-xs text-ink font-mono leading-relaxed m-0">
+                      "{optimizedBullet}"
+                    </p>
+                    {rationale && (
+                      <p className="text-[11px] text-ink-secondary pt-1 border-t border-line m-0">
+                        <strong className="font-medium text-ink">Why it works:</strong> {rationale}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

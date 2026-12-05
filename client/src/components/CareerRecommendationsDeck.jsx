@@ -1,18 +1,11 @@
-import { useState } from 'react';
-import { 
-  MapPin, 
-  DollarSign, 
-  Calendar, 
-  Sparkles, 
-  Users, 
-  Bookmark, 
-  BookmarkCheck, 
-  Filter, 
-  Search, 
-  Building2, 
-  Clock, 
-  Star, 
-  Flame, 
+import { useEffect, useState } from 'react';
+import {
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  CheckCircle2,
+  Star,
+  X,
 } from 'lucide-react';
 import { generateLiveJobs } from '../services/liveJobsService';
 
@@ -27,7 +20,7 @@ const LOCATION_OPTIONS = [
   'Noida',
   'Chennai',
   'Kolkata',
-  'Ahmedabad'
+  'Ahmedabad',
 ];
 
 const DOMAIN_FILTERS = [
@@ -36,39 +29,55 @@ const DOMAIN_FILTERS = [
   { id: 'frontend', label: 'Frontend / Mobile' },
   { id: 'backend', label: 'Backend & Cloud' },
   { id: 'ai-ml', label: 'AI & Data Science' },
-  { id: 'devops', label: 'DevOps & Platform' }
+  { id: 'devops', label: 'DevOps & Platform' },
 ];
 
-export default function CareerRecommendationsDeck({ 
-  analysisResult,
-  liveJobs,
-  targetJobTitle
-}) {
+const TYPE_FILTERS = [
+  { id: 'all', label: 'All Types' },
+  { id: 'fulltime', label: 'Full-Time' },
+  { id: 'internship', label: 'Internship' },
+];
+
+function getCompanyInitials(name = '') {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'CO';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+export default function CareerRecommendationsDeck({ analysisResult, liveJobs, targetJobTitle }) {
   const [selectedLocation, setSelectedLocation] = useState('All Locations');
-  const [selectedType, setSelectedType] = useState('all'); // 'all' | 'internship' | 'fulltime'
+  const [selectedType, setSelectedType] = useState('all');
   const [selectedDomain, setSelectedDomain] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [savedJobIds, setSavedJobIds] = useState(new Set());
   const [selectedJobModal, setSelectedJobModal] = useState(null);
 
-  // Extract properties safely
+  useEffect(() => {
+    if (!selectedJobModal) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedJobModal(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedJobModal]);
+
   const effectiveTargetTitle = targetJobTitle || analysisResult?.targetJob?.title || 'Full Stack Software Engineer';
   const effectiveSkills = analysisResult?.extractedSkills || [];
-  
-  // Fallback generation for live tech jobs if not supplied
-  const baseJobs = (liveJobs && liveJobs.length > 0)
-    ? liveJobs
-    : generateLiveJobs({
-        targetJobTitle: effectiveTargetTitle,
-        extractedSkills: effectiveSkills,
-        careerRecommendations: analysisResult?.careerRecommendations,
-        selectedLocation: 'All Locations',
-        selectedType: 'all'
-      });
 
-  // Toggle bookmark
+  const baseJobs =
+    liveJobs && liveJobs.length > 0
+      ? liveJobs
+      : generateLiveJobs({
+          targetJobTitle: effectiveTargetTitle,
+          extractedSkills: effectiveSkills,
+          careerRecommendations: analysisResult?.careerRecommendations,
+          selectedLocation: 'All Locations',
+          selectedType: 'all',
+        });
+
   const toggleSaveJob = (jobId) => {
-    setSavedJobIds(prev => {
+    setSavedJobIds((prev) => {
       const next = new Set(prev);
       if (next.has(jobId)) next.delete(jobId);
       else next.add(jobId);
@@ -76,24 +85,21 @@ export default function CareerRecommendationsDeck({
     });
   };
 
-  // Filter jobs dynamically
-  const filteredJobs = (baseJobs || []).filter(job => {
-    // Location filter
+  const filteredJobs = (baseJobs || []).filter((job) => {
     if (selectedLocation !== 'All Locations') {
-      const locMatch = (job.location || '').toLowerCase().includes(selectedLocation.toLowerCase()) ||
-                       (job.officeHub || '').toLowerCase().includes(selectedLocation.toLowerCase()) ||
-                       (selectedLocation.includes('Remote') && job.location?.toLowerCase().includes('remote'));
+      const locMatch =
+        (job.location || '').toLowerCase().includes(selectedLocation.toLowerCase()) ||
+        (job.officeHub || '').toLowerCase().includes(selectedLocation.toLowerCase()) ||
+        (selectedLocation.includes('Remote') && job.location?.toLowerCase().includes('remote'));
       if (!locMatch) return false;
     }
 
-    // Type filter
     if (selectedType === 'internship' && job.type !== 'Internship') return false;
     if (selectedType === 'fulltime' && job.type !== 'Full-time' && job.type !== 'Full-Time') return false;
 
-    // Domain filter
     if (selectedDomain !== 'all') {
       const titleLower = (job.title || '').toLowerCase();
-      const skillsLower = (job.requiredSkills || []).map(s => s.toLowerCase()).join(' ');
+      const skillsLower = (job.requiredSkills || []).map((s) => s.toLowerCase()).join(' ');
       if (selectedDomain === 'fullstack' && !titleLower.includes('full stack') && !titleLower.includes('mern') && !skillsLower.includes('react')) return false;
       if (selectedDomain === 'frontend' && !titleLower.includes('front') && !titleLower.includes('ui') && !titleLower.includes('react')) return false;
       if (selectedDomain === 'backend' && !titleLower.includes('back') && !titleLower.includes('node') && !titleLower.includes('api') && !titleLower.includes('java')) return false;
@@ -101,15 +107,14 @@ export default function CareerRecommendationsDeck({
       if (selectedDomain === 'devops' && !titleLower.includes('devops') && !titleLower.includes('cloud') && !skillsLower.includes('aws') && !skillsLower.includes('docker')) return false;
     }
 
-    // Search query filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchSearch = 
+      const matchSearch =
         (job.title || '').toLowerCase().includes(q) ||
         (job.company || '').toLowerCase().includes(q) ||
         (job.location || '').toLowerCase().includes(q) ||
         (job.officeHub || '').toLowerCase().includes(q) ||
-        (job.requiredSkills || []).some(s => s.toLowerCase().includes(q));
+        (job.requiredSkills || []).some((s) => s.toLowerCase().includes(q));
       if (!matchSearch) return false;
     }
 
@@ -117,89 +122,86 @@ export default function CareerRecommendationsDeck({
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-line pb-4">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider uppercase text-[#2563EB]">Career opportunities</span>
-          <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-[#1E293B] dark:text-[#F1F5F9] mt-1">
-            Recommended openings
+          <span className="text-[11px] font-semibold tracking-wider uppercase text-accent-ink">
+            Career opportunities
+          </span>
+          <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-ink mt-1">
+            Recommended Openings
           </h3>
-          <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8] mt-1">
-            Roles to explore based on your resume and target career.
+          <p className="text-xs sm:text-sm text-ink-secondary mt-1">
+            Roles matched against your verified skills and target career path.
           </p>
         </div>
-        <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+        <span className="text-xs text-ink-muted font-medium">
           {filteredJobs.length} {filteredJobs.length === 1 ? 'opening' : 'openings'}
         </span>
       </div>
-      
-      {/* FILTER & SEARCH BAR */}
-      <div className="bg-white dark:bg-[#111C2E] p-4 sm:p-5 rounded-xl space-y-4 border border-[#E2E8F0] dark:border-[#253247] shadow-sm">
-        <div className="flex flex-col sm:flex-row items-center gap-3">
-          
-          {/* Search Input */}
-          <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+
+      {/* Filter & Search Bar */}
+      <div className="bg-card p-4 sm:p-5 rounded-xl space-y-4 border border-line shadow-[var(--shadow-card)]">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+          <div className="flex-1">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by role, company (e.g. Swiggy, TCS), or skill (e.g. React, Python)..."
-              className="w-full rounded-lg pl-9 pr-3 py-2 text-xs bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
+              placeholder="Search by role, company, city, or skill..."
+              className="w-full rounded-lg px-3 py-2 text-xs bg-field text-ink border border-line"
             />
           </div>
 
-          {/* Location Selector Dropdown */}
-          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-            <MapPin className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB] shrink-0" />
-            <select
-              value={selectedLocation}
-              onChange={(e) => setSelectedLocation(e.target.value)}
-              className="w-full sm:w-auto rounded-lg px-3 py-2 text-xs font-semibold bg-[#F8FAFC] dark:bg-[#0B1220] text-[#1E293B] dark:text-white border border-[#E2E8F0] dark:border-[#253247]"
-            >
-              {LOCATION_OPTIONS.map((loc, idx) => (
-                <option key={idx} value={loc}>
-                  {loc}
-                </option>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 flex-1 sm:flex-initial">
+              <select
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                aria-label="Filter by location"
+                className="w-full sm:w-auto rounded-lg px-3 py-2 text-xs font-medium bg-field text-ink border border-line"
+              >
+                {LOCATION_OPTIONS.map((loc, idx) => (
+                  <option key={idx} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="inline-flex p-1 rounded-lg bg-surface border border-line text-xs">
+              {TYPE_FILTERS.map((tf) => (
+                <button
+                  key={tf.id}
+                  type="button"
+                  onClick={() => setSelectedType(tf.id)}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                    selectedType === tf.id
+                      ? 'bg-card text-ink border border-line shadow-sm'
+                      : 'text-ink-secondary hover:text-ink border border-transparent'
+                  }`}
+                >
+                  {tf.label}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
-
         </div>
 
-        {/* Quick Location Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="text-[10px] uppercase font-semibold tracking-wide text-[#64748B] dark:text-[#94A3B8] mr-1 flex items-center gap-1">
-            <Filter className="w-3 h-3 text-[#2563EB] dark:text-[#2563EB]" /> City:
-          </span>
-          {LOCATION_OPTIONS.map((loc, idx) => (
-            <button
-              key={idx}
-              onClick={() => setSelectedLocation(loc)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] transition-all font-medium ${
-                selectedLocation === loc
-                  ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#1D4ED8] dark:text-[#93C5FD] border border-[#BFDBFE] dark:border-[#2563EB]/30'
-                  : 'bg-white dark:bg-[#182438] text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#F1F5F9] border border-[#E2E8F0] dark:border-[#253247]'
-              }`}
-            >
-              {loc}
-            </button>
-          ))}
-        </div>
-
-        {/* Domain Category Filter Chips */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E2E8F0] dark:border-[#253247]">
-          <span className="text-[10px] uppercase font-semibold tracking-wide text-[#64748B] dark:text-[#94A3B8] mr-1 flex items-center gap-1">
-            <Filter className="w-3 h-3 text-[#2563EB] dark:text-[#2563EB]" /> Domain:
+        {/* Domain Filter Chips */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-line">
+          <span className="text-[11px] font-medium text-ink-muted mr-1">
+            Domain:
           </span>
           {DOMAIN_FILTERS.map((df) => (
             <button
               key={df.id}
+              type="button"
               onClick={() => setSelectedDomain(df.id)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] transition-all font-medium ${
+              className={`px-3 py-1 rounded-md text-xs transition-colors font-medium border ${
                 selectedDomain === df.id
-                  ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#1D4ED8] dark:text-[#93C5FD] border border-[#BFDBFE] dark:border-[#2563EB]/30'
-                  : 'bg-white dark:bg-[#182438] text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#F1F5F9] border border-[#E2E8F0] dark:border-[#253247]'
+                  ? 'bg-accent-soft text-accent-ink border-accent-border'
+                  : 'bg-surface text-ink-secondary hover:text-ink border-line'
               }`}
             >
               {df.label}
@@ -208,227 +210,234 @@ export default function CareerRecommendationsDeck({
         </div>
       </div>
 
-      {/* JOBS GRID */}
+      {/* Jobs Grid */}
       {filteredJobs.length === 0 ? (
-        <div className="p-12 text-center text-[#64748B] dark:text-[#DBEAFE] bg-white dark:bg-[#111C2E] rounded-xl space-y-3 border border-[#E2E8F0] dark:border-[#253247]">
-          <Building2 className="w-10 h-10 text-[#2563EB] dark:text-[#2563EB] mx-auto" />
-          <p className="text-sm font-bold text-[#1E293B] dark:text-white">No matching openings found in {selectedLocation}</p>
-          <p className="text-xs text-[#64748B] dark:text-[#DBEAFE]">Try selecting "All Locations" or exploring other domain filters.</p>
+        <div className="p-12 text-center bg-card rounded-xl space-y-2 border border-line">
+          <p className="text-sm font-semibold text-ink m-0">
+            No matching openings found in {selectedLocation}
+          </p>
+          <p className="text-xs text-ink-secondary m-0">
+            Try switching to "All Locations" or clearing your active search and domain filters.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredJobs.map((job) => {
             const isSaved = savedJobIds.has(job.id);
             const isInternship = job.type === 'Internship';
+            const cleanBadge = (job.badge || '').replace(/[^\x20-\x7E]/g, '').trim();
 
             return (
               <div
                 key={job.id}
-                className="bg-white dark:bg-[#111C2E] p-5 rounded-xl space-y-4 flex flex-col justify-between border border-[#E2E8F0] dark:border-[#253247] hover:border-[#BFDBFE] dark:hover:border-[#2563EB]/60 hover:shadow-md transition-all relative group shadow-sm"
+                className="bg-card p-5 rounded-xl space-y-4 flex flex-col justify-between border border-line hover:border-line-hover transition-colors shadow-[var(--shadow-card)] group"
               >
-                {/* Top Badge & Save Bookmark */}
+                {/* Top Badge & Bookmark */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {job.badge && (
-                      <span className="px-2 py-1 rounded-md text-[10px] font-semibold bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#1D4ED8] dark:text-[#93C5FD] border border-[#DBEAFE] dark:border-[#2563EB]/25 flex items-center gap-1">
-                        <Flame className="w-3 h-3" />
-                        {job.badge}
+                    {cleanBadge && (
+                      <span className="px-2 py-1 rounded-md text-[10px] font-medium bg-accent-soft text-accent-ink border border-accent-border inline-flex items-center gap-1">
+                        <span>{cleanBadge}</span>
                       </span>
                     )}
-                    <span className="px-2 py-1 rounded-md text-[10px] font-medium bg-[#F8FAFC] dark:bg-[#182438] text-[#64748B] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#253247]">
+                    <span className="px-2 py-1 rounded-md text-[10px] font-medium bg-surface text-ink-secondary border border-line">
                       {job.type}
                     </span>
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => toggleSaveJob(job.id)}
-                    className="w-8 h-8 grid place-items-center rounded-lg text-[#94A3B8] hover:text-[#2563EB] hover:bg-[#EFF6FF] dark:hover:text-[#93C5FD] dark:hover:bg-[#182438] transition-colors"
-                    title={isSaved ? "Saved to bookmarks" : "Save opening"}
+                    className="w-8 h-8 grid place-items-center rounded-lg text-ink-muted hover:text-accent-ink hover:bg-surface transition-colors"
+                    title={isSaved ? 'Remove bookmark' : 'Save opening'}
                     aria-label={isSaved ? `Remove ${job.title} from saved openings` : `Save ${job.title}`}
                   >
                     {isSaved ? (
-                      <BookmarkCheck className="w-4 h-4 text-[#2563EB] dark:text-[#2563EB]" />
+                      <BookmarkCheck className="w-4 h-4 text-accent-ink" strokeWidth={1.85} aria-hidden="true" />
                     ) : (
-                      <Bookmark className="w-4 h-4" />
+                      <Bookmark className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
                     )}
                   </button>
                 </div>
 
-                {/* Job Title & Company Header */}
-                <div className="space-y-2">
+                {/* Role & Company */}
+                <div className="space-y-3">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#F8FAFC] dark:bg-[#182438] border border-[#E2E8F0] dark:border-[#253247] flex items-center justify-center text-xl shrink-0">
-                      {job.companyLogo || <Building2 className="w-5 h-5 text-[#64748B] dark:text-[#94A3B8]" />}
+                    <div className="w-10 h-10 rounded-lg bg-surface border border-line flex items-center justify-center text-xs font-semibold text-ink shrink-0 font-mono">
+                      {getCompanyInitials(job.company)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h4 className="text-sm font-bold text-[#1E293B] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#2563EB] transition-colors leading-snug line-clamp-2">
+                      <h4 className="text-sm font-semibold text-ink group-hover:text-accent-ink transition-colors leading-snug line-clamp-2 m-0">
                         {job.title}
                       </h4>
-                      <div className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] pt-1">
-                        <span className="font-semibold text-[#2563EB] dark:text-[#2563EB] truncate">{job.company}</span>
+                      <div className="flex items-center gap-1.5 text-xs text-ink-secondary pt-1">
+                        <span className="font-medium text-ink truncate">{job.company}</span>
                         {job.verified && (
-                          <span className="text-[#2563EB] dark:text-[#2563EB] text-[10px]" title="Verified">✓</span>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-accent-ink shrink-0" strokeWidth={2} title="Verified" aria-label="Verified company" />
                         )}
-                        <span className="text-[11px] text-amber-500 flex items-center gap-0.5 font-mono font-bold">
-                          <Star className="w-3 h-3 fill-amber-500" /> {job.companyRating || '4.3'}
+                        <span className="text-[11px] text-ink-muted inline-flex items-center gap-0.5 font-mono ml-auto shrink-0">
+                          <Star className="w-3 h-3 text-amber-500 fill-amber-500" aria-hidden="true" />
+                          <span>{job.companyRating || '4.3'}</span>
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Location & Stipend Specs */}
-                  <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#182438] border border-[#E2E8F0] dark:border-[#253247]">
-                      <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-[#2563EB] dark:text-[#2563EB]" />
-                        <span>Location / Hub</span>
+                  {/* Specs */}
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="p-2.5 rounded-lg bg-surface border border-line">
+                      <span className="text-[10px] text-ink-muted">
+                        <span>Location</span>
                       </span>
-                      <span className="font-bold text-[#1E293B] dark:text-white text-[11px] truncate block mt-0.5">
-                        {job.officeHub ? job.officeHub.split(',')[0] : (job.location || 'India')}
+                      <span className="font-medium text-ink text-[11px] truncate block mt-0.5">
+                        {job.officeHub ? job.officeHub.split(',')[0] : job.location || 'India'}
                       </span>
                     </div>
 
-                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#182438] border border-[#E2E8F0] dark:border-[#253247]">
-                      <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] flex items-center gap-1">
-                        <DollarSign className="w-3 h-3 text-[#2563EB] dark:text-[#2563EB]" />
-                        <span>{isInternship ? 'Stipend' : 'CTC / Salary'}</span>
+                    <div className="p-2.5 rounded-lg bg-surface border border-line">
+                      <span className="text-[10px] text-ink-muted">
+                        <span>{isInternship ? 'Stipend' : 'Compensation'}</span>
                       </span>
-                      <span className="font-bold text-[#1E293B] dark:text-white text-[11px] truncate block mt-0.5">
+                      <span className="font-medium text-ink text-[11px] truncate block mt-0.5">
                         {job.stipend || (isInternship ? '₹25k - ₹40k/mo' : '₹8 - ₹16 LPA')}
                       </span>
                     </div>
                   </div>
 
-                  {/* ATS Skill Match Affinity Progress Bar */}
-                  <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#182438] border border-[#E2E8F0] dark:border-[#253247] space-y-2">
+                  {/* Skill Match Bar */}
+                  <div className="p-3 rounded-lg bg-surface border border-line space-y-2">
                     <div className="flex justify-between items-center text-[11px]">
-                      <span className="text-[#1E293B] dark:text-white flex items-center gap-1 font-semibold">
-                        <Sparkles className="w-3 h-3 text-[#2563EB] dark:text-[#2563EB]" />
-                        <span>Skill Overlap:</span>
-                      </span>
-                      <span className="font-semibold text-[#2563EB] dark:text-[#93C5FD]">
+                      <span className="text-ink-secondary font-medium">Skill alignment</span>
+                      <span className="font-mono font-semibold text-accent-ink">
                         {job.matchPercentage || 78}%
                       </span>
                     </div>
-                    <div className="w-full bg-[#E2E8F0] dark:bg-[#111C2E] rounded-full h-1.5 overflow-hidden">
+                    <div className="w-full bg-elevated rounded-full h-1.5 overflow-hidden">
                       <div
-                        className="bg-[#2563EB] dark:bg-[#2563EB] h-1.5 rounded-full transition-all"
+                        className="bg-accent h-1.5 rounded-full transition-all"
                         style={{ width: `${Math.max(job.matchPercentage || 75, 5)}%` }}
                       />
                     </div>
                   </div>
 
-                  {/* Skills Pill Tags */}
-                  <div className="flex flex-wrap gap-1 pt-1 max-h-16 overflow-hidden">
+                  {/* Skill Pills */}
+                  <div className="flex flex-wrap gap-1.5 max-h-16 overflow-hidden">
                     {(job.requiredSkills || ['React.js', 'Node.js']).slice(0, 4).map((skill, sIdx) => {
                       const isMatched = (job.matchedSkills || []).includes(skill);
                       return (
                         <span
                           key={sIdx}
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono inline-flex items-center gap-1 border ${
                             isMatched
-                              ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#1D4ED8] dark:text-[#93C5FD] border border-[#DBEAFE] dark:border-[#2563EB]/25'
-                              : 'bg-[#F8FAFC] dark:bg-[#182438] text-[#64748B] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#253247]'
+                              ? 'bg-accent-soft text-accent-ink border-accent-border font-medium'
+                              : 'bg-surface text-ink-secondary border-line'
                           }`}
                         >
-                          {isMatched ? `✓ ${skill}` : skill}
+                          {isMatched && <Check className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />}
+                          <span>{skill}</span>
                         </span>
                       );
                     })}
                   </div>
-
                 </div>
 
-                {/* Card Action Buttons */}
-                <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#253247] flex items-center justify-between gap-2">
-                  <span className="text-[10px] text-[#94A3B8] font-medium flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
+                {/* Footer */}
+                <div className="pt-3 border-t border-line flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-ink-muted inline-flex items-center gap-1">
                     <span>{job.postedAgo || '2 days ago'}</span>
                   </span>
 
                   <button
+                    type="button"
                     onClick={() => setSelectedJobModal(job)}
-                    className="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-medium transition-all shadow-sm active:scale-95"
+                    className="px-3.5 py-1.5 rounded-lg bg-elevated hover:bg-accent hover:text-white text-ink border border-line hover:border-accent text-xs font-medium transition-colors"
                   >
-                    View Details
+                    View details
                   </button>
                 </div>
-
               </div>
             );
           })}
         </div>
       )}
 
-      {/* QUICK VIEW DETAILS MODAL */}
+      {/* Quick View Modal */}
       {selectedJobModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-[#0B1220]/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white dark:bg-[#111C2E] p-6 rounded-xl max-w-xl w-full border border-[#E2E8F0] dark:border-[#253247] space-y-4 relative max-h-[90vh] overflow-y-auto shadow-xl">
-            
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+          onClick={() => setSelectedJobModal(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="job-modal-title"
+            className="bg-card p-6 rounded-xl max-w-xl w-full border border-line space-y-4 relative max-h-[90vh] overflow-y-auto shadow-[var(--shadow-modal)]"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247] flex items-center justify-center text-2xl">
-                  {selectedJobModal.companyLogo || '🏢'}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-lg bg-surface border border-line flex items-center justify-center text-sm font-semibold font-mono text-ink shrink-0">
+                  {getCompanyInitials(selectedJobModal.company)}
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-[#1E293B] dark:text-white leading-snug">
+                <div className="min-w-0">
+                  <h3 id="job-modal-title" className="text-base font-semibold text-ink leading-snug m-0">
                     {selectedJobModal.title}
                   </h3>
-                  <p className="text-xs text-[#64748B] dark:text-[#DBEAFE]">
+                  <p className="text-xs text-ink-secondary mt-0.5 mb-0">
                     {selectedJobModal.company} • {selectedJobModal.officeHub || selectedJobModal.location} ({selectedJobModal.type})
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedJobModal(null)}
-                className="p-1.5 rounded-lg text-[#64748B] dark:text-white hover:bg-gray-100 dark:hover:bg-[#0B1220] transition-colors"
+                aria-label="Close job details"
+                className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface transition-colors"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
 
-            {/* Quick Specs Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247]">
-                <span className="text-[10px] text-[#94A3B8] dark:text-[#BFDBFE] block">Stipend / Salary</span>
-                <span className="font-bold text-[#1E293B] dark:text-white text-xs">{selectedJobModal.stipend || 'Competitive'}</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 rounded-lg bg-surface border border-line">
+                <span className="text-[10px] text-ink-muted block">Compensation</span>
+                <span className="font-semibold text-ink text-xs mt-0.5 block">{selectedJobModal.stipend || 'Competitive'}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247]">
-                <span className="text-[10px] text-[#94A3B8] dark:text-[#BFDBFE] block">Duration</span>
-                <span className="font-bold text-[#1E293B] dark:text-white text-xs">{selectedJobModal.duration || 'Full-time'}</span>
+              <div className="p-3 rounded-lg bg-surface border border-line">
+                <span className="text-[10px] text-ink-muted block">Type</span>
+                <span className="font-semibold text-ink text-xs mt-0.5 block">{selectedJobModal.duration || 'Full-time'}</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247]">
-                <span className="text-[10px] text-[#94A3B8] dark:text-[#BFDBFE] block">Match Score</span>
-                <span className="font-bold text-[#2563EB] dark:text-[#2563EB] text-xs">{selectedJobModal.matchPercentage || 78}% Skill Fit</span>
+              <div className="p-3 rounded-lg bg-surface border border-line">
+                <span className="text-[10px] text-ink-muted block">Match score</span>
+                <span className="font-semibold text-accent-ink text-xs mt-0.5 block">{selectedJobModal.matchPercentage || 78}% fit</span>
               </div>
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1220] border border-[#E2E8F0] dark:border-[#253247]">
-                <span className="text-[10px] text-[#94A3B8] dark:text-[#BFDBFE] block">Openings</span>
-                <span className="font-bold text-[#1E293B] dark:text-white text-xs">{selectedJobModal.openings || '4'} Openings</span>
+              <div className="p-3 rounded-lg bg-surface border border-line">
+                <span className="text-[10px] text-ink-muted block">Openings</span>
+                <span className="font-semibold text-ink text-xs mt-0.5 block">{selectedJobModal.openings || '4'} positions</span>
               </div>
             </div>
 
-            {/* Description */}
             <div className="space-y-1.5">
-              <h4 className="text-xs font-bold text-[#1E293B] dark:text-[#2563EB] uppercase tracking-wide">Job Description & Tech Hub</h4>
-              <p className="text-xs text-[#1E293B] dark:text-white leading-relaxed bg-[#F8FAFC] dark:bg-[#0B1220] p-3.5 rounded-lg border border-[#E2E8F0] dark:border-[#253247]">
-                {selectedJobModal.description || 'Join a fast-paced development team building mission-critical services.'}
+              <h4 className="text-xs font-semibold text-ink uppercase tracking-wide m-0">
+                Role Overview
+              </h4>
+              <p className="text-xs sm:text-[13px] text-ink-secondary leading-relaxed bg-surface p-3.5 rounded-lg border border-line m-0">
+                {selectedJobModal.description || 'Join an engineering team building scalable, user-facing applications.'}
               </p>
             </div>
 
-            {/* Modal Actions */}
-            <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#253247] flex justify-end items-center">
+            <div className="pt-3 border-t border-line flex justify-end">
               <button
+                type="button"
                 onClick={() => setSelectedJobModal(null)}
-                className="px-5 py-2 rounded-lg bg-[#F8FAFC] hover:bg-[#E2E8F0] dark:bg-[#0B1220] dark:hover:bg-[#2563EB] dark:hover:text-[#0B1220] text-[#1E293B] dark:text-white text-xs font-semibold transition-colors border border-[#E2E8F0] dark:border-[#253247]"
+                className="px-4 py-2 rounded-lg bg-surface hover:bg-elevated text-ink text-xs font-medium transition-colors border border-line"
               >
                 Close
               </button>
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }

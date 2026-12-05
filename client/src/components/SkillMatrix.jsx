@@ -1,161 +1,169 @@
 import { useState } from 'react';
-import { CheckCircle2, XCircle, Tag, Sparkles } from 'lucide-react';
+import { Check, CheckCircle2, X, XCircle } from 'lucide-react';
 
 export default function SkillMatrix({ analysisResult }) {
-  if (!analysisResult) return null;
-
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('ALL');
+
+  if (!analysisResult) return null;
 
   const { extractedSkills = [], skillGap = {} } = analysisResult;
   const matchedSkills = skillGap.matchedSkills || [];
   const missingSkills = skillGap.missingSkills || [];
 
-  // Categorize extracted skills
-  const categories = ['ALL', 'Languages', 'Frontend', 'Backend', 'Databases', 'Cloud & DevOps', 'AI & Data Science', 'Tools'];
+  const categories = [
+    'ALL',
+    'Languages',
+    'Frontend',
+    'Backend',
+    'Databases',
+    'Cloud & DevOps',
+    'AI & Data Science',
+    'Tools',
+  ];
 
-  // Filter skills
-  const filteredExtracted = extractedSkills.filter(skill => {
+  const filteredExtracted = extractedSkills.filter((skill) => {
     if (activeCategoryFilter === 'ALL') return true;
     return skill.category?.toLowerCase().includes(activeCategoryFilter.toLowerCase());
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div className="bg-[#111C2E] p-6 rounded-2xl space-y-6 border border-[#253247] shadow-xl">
-
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#253247] pb-4">
-          <div>
-            <h3 className="text-base font-black text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#2563EB]" />
-              <span>Semantic Skill Matrix & Gap Analysis</span>
-            </h3>
-            <p className="text-xs text-[#DBEAFE] mt-0.5 font-normal">
-              Identifies technical competencies extracted via NLP Named Entity Recognition mapped against standardized ontology.
-            </p>
-          </div>
-
-          {/* Quick Summary Counts */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-3 py-1 rounded-lg bg-[#0B1220] text-[#2563EB] border border-[#253247] font-bold flex items-center gap-1">
-              <span>✓</span> {matchedSkills.length} Matched
-            </span>
-            <span className="px-3 py-1 rounded-lg bg-[#EF4444] text-white font-bold flex items-center gap-1">
-              <span>✗</span> {missingSkills.length} Missing Gaps
-            </span>
-            <span className="px-3 py-1 rounded-lg bg-[#0B1220] text-white border border-[#253247] font-bold flex items-center gap-1">
-              <span className="text-[#2563EB]">★</span> {extractedSkills.length} Total Extracted
-            </span>
-          </div>
+    <div className="bg-card p-6 sm:p-7 rounded-xl space-y-6 border border-line shadow-[var(--shadow-card)]">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-ink">
+            Skill Matrix &amp; Gap Analysis
+          </h3>
+          <p className="text-xs text-ink-secondary">
+            Technical competencies extracted from your resume and compared against your target role requirements.
+          </p>
         </div>
 
-        {/* 2-Column Matrix */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          {/* COLUMN 1: MATCHED TARGET SKILLS */}
-          <div className="space-y-3 bg-[#0B1220] p-4 rounded-2xl border border-[#253247]">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black text-[#2563EB] flex items-center gap-1.5 uppercase tracking-wide">
-                <CheckCircle2 className="w-4 h-4 text-[#2563EB]" />
-                <span>Matched Target Skills</span>
-              </h4>
-              <span className="text-[11px] text-[#DBEAFE]">{matchedSkills.length} found</span>
-            </div>
-
-            {matchedSkills.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {matchedSkills.map((skill, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 rounded-lg text-xs font-bold bg-[#111C2E] text-white border border-[#253247] flex items-center gap-1.5 shadow"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB]" />
-                    <span>{skill}</span>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-[#DBEAFE] italic">No direct keyword overlap detected with target requirements.</p>
-            )}
-          </div>
-
-          {/* COLUMN 2: MISSING SKILL GAPS */}
-          <div className="space-y-3 bg-[#0B1220] p-4 rounded-2xl border border-[#253247]">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black text-[#2563EB] flex items-center gap-1.5 uppercase tracking-wide">
-                <XCircle className="w-4 h-4 text-[#EF4444]" />
-                <span>Missing Skill Gaps</span>
-              </h4>
-              <span className="text-[11px] text-[#EF4444] font-black">{missingSkills.length} missing</span>
-            </div>
-
-            {missingSkills.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {missingSkills.map((skill, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 rounded-lg text-xs font-bold bg-[#111C2E] text-white border border-[#253247] flex items-center gap-1.5 shadow"
-                  >
-                    <XCircle className="w-3.5 h-3.5 text-[#EF4444]" />
-                    <span>{skill}</span>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-white font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4 text-[#2563EB]" /> 100% Target Skill Alignment! Zero missing gaps.
-              </p>
-            )}
-          </div>
-
+        {/* Summary Counters */}
+        <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
+          <span className="px-2.5 py-1 rounded-md bg-tone-success-bg text-tone-success-text border border-tone-success-border font-medium inline-flex items-center gap-1.5">
+            <Check className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
+            <span>{matchedSkills.length} Matched</span>
+          </span>
+          <span className="px-2.5 py-1 rounded-md bg-tone-error-bg text-tone-error-text border border-tone-error-border font-medium inline-flex items-center gap-1.5">
+            <X className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
+            <span>{missingSkills.length} Missing</span>
+          </span>
+          <span className="px-2.5 py-1 rounded-md bg-surface text-ink border border-line font-medium inline-flex items-center gap-1.5">
+            <span>{extractedSkills.length} Total extracted</span>
+          </span>
         </div>
+      </div>
 
-        {/* ALL DETECTED RESUME COMPETENCIES */}
-        <div className="space-y-3 pt-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wide flex items-center gap-1.5">
-              <Tag className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>Full Extracted Profile Skills</span>
+      {/* 2-Column Matrix */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Matched Skills */}
+        <div className="space-y-3 bg-surface p-4 sm:p-5 rounded-xl border border-line">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-tone-success-text flex items-center gap-1.5 uppercase tracking-wide">
+              <CheckCircle2 className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+              <span>Matched Target Skills</span>
             </h4>
+            <span className="text-xs text-ink-muted">{matchedSkills.length} found</span>
+          </div>
 
-            {/* Category Filter Buttons */}
-            <div className="flex flex-wrap gap-1">
-              {categories.map((cat, i) => (
+          {matchedSkills.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {matchedSkills.map((skill, idx) => (
+                <span
+                  key={idx}
+                  className="px-2.5 py-1 rounded-md text-xs font-medium bg-card text-ink border border-line inline-flex items-center gap-1.5"
+                >
+                  <Check className="w-3.5 h-3.5 text-tone-success-text" strokeWidth={2.2} aria-hidden="true" />
+                  <span>{skill}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-ink-muted italic m-0">
+              No direct keyword overlap detected with target requirements.
+            </p>
+          )}
+        </div>
+
+        {/* Missing Skill Gaps */}
+        <div className="space-y-3 bg-surface p-4 sm:p-5 rounded-xl border border-line">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-tone-error-text flex items-center gap-1.5 uppercase tracking-wide">
+              <XCircle className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+              <span>Missing Skill Gaps</span>
+            </h4>
+            <span className="text-xs text-tone-error-text font-medium">{missingSkills.length} missing</span>
+          </div>
+
+          {missingSkills.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {missingSkills.map((skill, idx) => (
+                <span
+                  key={idx}
+                  className="px-2.5 py-1 rounded-md text-xs font-medium bg-card text-ink border border-line inline-flex items-center gap-1.5"
+                >
+                  <X className="w-3.5 h-3.5 text-tone-error-text" strokeWidth={2.2} aria-hidden="true" />
+                  <span>{skill}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-tone-success-text font-medium flex items-center gap-1.5 m-0">
+              <CheckCircle2 className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+              <span>100% target skill alignment—no missing gaps.</span>
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Extracted Profile Skills */}
+      <div className="space-y-3 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h4 className="text-xs font-semibold text-ink uppercase tracking-wide">
+            All Extracted Resume Skills
+          </h4>
+
+          <div className="flex flex-wrap gap-1.5">
+            {categories.map((cat) => {
+              const active = activeCategoryFilter === cat;
+              return (
                 <button
-                  key={i}
+                  key={cat}
+                  type="button"
                   onClick={() => setActiveCategoryFilter(cat)}
-                  className={`px-3 py-1 rounded-lg text-[10px] font-black transition-all ${activeCategoryFilter === cat
-                      ? 'bg-[#2563EB] text-[#0B1220] shadow'
-                      : 'bg-[#0B1220] text-white hover:text-[#2563EB] border border-[#253247]'
-                    }`}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors border ${
+                    active
+                      ? 'bg-accent-soft text-accent-ink border-accent-border'
+                      : 'bg-surface text-ink-secondary hover:text-ink border-line'
+                  }`}
                 >
                   {cat}
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 p-3.5 rounded-2xl bg-[#0B1220] border border-[#253247] max-h-40 overflow-y-auto">
-            {filteredExtracted.length > 0 ? (
-              filteredExtracted.map((skill, idx) => (
-                <span
-                  key={idx}
-                  className="px-2.5 py-1 rounded-lg text-xs font-mono bg-[#111C2E] text-white border border-[#253247] shadow-sm"
-                >
-                  {skill.name}
-                  {skill.category && (
-                    <span className="ml-1.5 text-[10px] text-[#2563EB]">
-                      ({skill.category})
-                    </span>
-                  )}
-                </span>
-              ))
-            ) : (
-              <p className="text-xs text-[#DBEAFE] italic">No skills in this category.</p>
-            )}
+              );
+            })}
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-2 p-4 rounded-xl bg-surface border border-line max-h-44 overflow-y-auto">
+          {filteredExtracted.length > 0 ? (
+            filteredExtracted.map((skill, idx) => (
+              <span
+                key={idx}
+                className="px-2.5 py-1 rounded-md text-xs font-mono bg-card text-ink border border-line"
+              >
+                {skill.name}
+                {skill.category && (
+                  <span className="ml-1.5 text-[10px] font-sans text-ink-muted">
+                    {skill.category}
+                  </span>
+                )}
+              </span>
+            ))
+          ) : (
+            <p className="text-xs text-ink-muted m-0">No extracted skills in this category.</p>
+          )}
+        </div>
       </div>
     </div>
   );
