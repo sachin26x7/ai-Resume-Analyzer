@@ -441,6 +441,12 @@ select option {
   transform: translateY(-1px);
 }
 
+@media (min-width: 1024px) {
+  .workspace-role-section {
+    flex: 1;
+  }
+}
+
 .mobile-menu-toggle {
   display: none;
   width: 44px;

@@ -331,7 +331,7 @@ export default function UploadAnalysisPanel({
       </ol>
 
       <form onSubmit={handleSubmit} className="p-5 sm:p-7 space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
           {/* LEFT COLUMN: Resume Upload & Job Responsibilities */}
           <div className="flex flex-col gap-5 min-w-0 lg:col-span-6">
             <section className="space-y-4 min-w-0" aria-labelledby="resume-upload-heading">
@@ -612,7 +612,7 @@ export default function UploadAnalysisPanel({
           <div className="flex flex-col gap-5 min-w-0 lg:col-span-6">
             {/* 02. Target Role & Skills */}
             <section
-              className="p-5 rounded-xl bg-surface border border-line space-y-4"
+              className="workspace-role-section p-5 rounded-xl bg-surface border border-line space-y-4"
               aria-labelledby="role-skills-heading"
             >
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
