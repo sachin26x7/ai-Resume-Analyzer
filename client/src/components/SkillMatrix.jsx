@@ -9,6 +9,7 @@ export default function SkillMatrix({ analysisResult }) {
   const { extractedSkills = [], skillGap = {} } = analysisResult;
   const matchedSkills = skillGap.matchedSkills || [];
   const missingSkills = skillGap.missingSkills || [];
+  const skillBreakdown = analysisResult.atsScore?.breakdown?.technicalSkills || {};
 
   const categories = [
     'ALL',
@@ -48,6 +49,9 @@ export default function SkillMatrix({ analysisResult }) {
           <span className="px-2.5 py-1 rounded-md bg-tone-error-bg text-tone-error-text border border-tone-error-border font-medium inline-flex items-center gap-1.5">
             <X className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
             <span>{missingSkills.length} Missing</span>
+          </span>
+          <span className="px-2.5 py-1 rounded-md bg-surface text-ink-secondary border border-line font-medium">
+            {skillBreakdown.exactMatches?.length || 0} exact · {skillBreakdown.semanticMatches?.length || 0} semantic
           </span>
           <span className="px-2.5 py-1 rounded-md bg-surface text-ink border border-line font-medium inline-flex items-center gap-1.5">
             <span>{extractedSkills.length} Total extracted</span>

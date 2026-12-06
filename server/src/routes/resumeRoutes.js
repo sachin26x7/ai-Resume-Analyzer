@@ -1,6 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const pdfParse = require('pdf-parse');
+const mammoth = require('mammoth');
 
 const { parseResumeContent } = require('../nlp/preprocessor');
 const { computeSemanticMatch } = require('../nlp/semanticMatcher');
@@ -8,6 +9,7 @@ const { computeATSScore } = require('../nlp/atsScorer');
 const { generatePersonalizedFeedback } = require('../nlp/feedbackGenerator');
 const { recommendCareers } = require('../nlp/careerRecommender');
 const { generateGeminiInsights } = require('../nlp/geminiAnalyzer');
+const { matchResponsibilities, extractJobKeywords } = require('../nlp/responsibilityMatcher');
 const { JOB_ROLE_TEMPLATES } = require('../nlp/jobRoleTemplates');
 const CandidateProfile = require('../models/CandidateProfile');
 const JobRole = require('../models/JobRole');
@@ -16,7 +18,7 @@ const mongoose = require('mongoose');
 const router = express.Router();
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
 const INVALID_DOCUMENT_MESSAGE = 'Invalid document. Please upload a Resume or CV.';
-const UNSUPPORTED_FILE_MESSAGE = 'Unsupported file type. Please upload a PDF resume.';
+const UNSUPPORTED_FILE_MESSAGE = 'Unsupported file type. Please upload a PDF, DOCX, or TXT resume.';
 const UNREADABLE_FILE_MESSAGE = 'Unable to read this file. Please upload a valid Resume or CV.';
 
 function isLikelyResumeText(text) {
@@ -92,14 +94,20 @@ function sendUploadError(res, status, message) {
   return res.status(status).json({ success: false, message, error: message });
 }
 
-// Configure Multer for in-memory PDF uploads (Render & cloud friendly)
+// Configure Multer for in-memory resume uploads (Render & cloud friendly)
 const storage = multer.memoryStorage();
 const upload = multer({
   storage,
   limits: { fileSize: MAX_UPLOAD_SIZE },
   fileFilter: (req, file, cb) => {
     const extension = file.originalname.toLowerCase().slice(file.originalname.lastIndexOf('.'));
-    if (extension === '.pdf' || file.mimetype === 'application/pdf') {
+    const supportedTypes = [
+      '.pdf', '.docx', '.txt',
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/plain'
+    ];
+    if (supportedTypes.includes(extension) || supportedTypes.includes(file.mimetype.toLowerCase())) {
       cb(null, true);
     } else {
       const error = new Error(UNSUPPORTED_FILE_MESSAGE);
@@ -134,19 +142,45 @@ let inMemoryHistory = [];
  */
 router.post('/analyze', handleUpload, async (req, res) => {
   try {
-    let resumeText = (req.body.resumeText || '').trim();
-    const targetJobTitle = req.body.targetJobTitle || 'Full Stack Software Engineer';
+    const body = req.body || {};
+    for (const field of ['targetJobTitle', 'targetJobDescription', 'jobResponsibilities']) {
+      if (typeof body[field] !== 'undefined' && typeof body[field] !== 'string') {
+        return sendUploadError(res, 400, `${field} must be plain text.`);
+      }
+    }
+    if (typeof body.resumeText !== 'undefined' && typeof body.resumeText !== 'string') {
+      return sendUploadError(res, 400, 'Resume text must be plain text.');
+    }
+    let resumeText = (body.resumeText || '').trim();
+    const targetJobTitle = typeof body.targetJobTitle === 'string'
+      ? body.targetJobTitle.trim().slice(0, 200) || 'Full Stack Software Engineer'
+      : 'Full Stack Software Engineer';
+    const jobResponsibilities = typeof body.jobResponsibilities === 'string'
+      ? body.jobResponsibilities.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim()
+      : '';
+    if (jobResponsibilities.length > 12000) {
+      return sendUploadError(res, 413, 'Job responsibilities must be 12,000 characters or fewer.');
+    }
+    if (resumeText.length > 50000) {
+      return sendUploadError(res, 413, 'Resume text must be 50,000 characters or fewer.');
+    }
 
     if (req.file) {
       const extension = req.file.originalname.toLowerCase().slice(req.file.originalname.lastIndexOf('.'));
-      if (extension !== '.pdf' || !hasPdfSignature(req.file.buffer)) {
-        return sendUploadError(res, 422, UNREADABLE_FILE_MESSAGE);
-      }
-
+      const fileType = req.file.mimetype.toLowerCase();
       try {
-        const pdfData = await pdfParse(req.file.buffer);
-        if (pdfData && pdfData.text && pdfData.text.trim().length > 0) {
-          resumeText = pdfData.text.trim();
+        if (extension === '.pdf' || fileType === 'application/pdf') {
+          if (!hasPdfSignature(req.file.buffer)) {
+            return sendUploadError(res, 422, UNREADABLE_FILE_MESSAGE);
+          }
+          const pdfData = await pdfParse(req.file.buffer);
+          resumeText = pdfData?.text?.trim() || '';
+        } else if (extension === '.docx'
+          || fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+          const docxData = await mammoth.extractRawText({ buffer: req.file.buffer });
+          resumeText = docxData.value.trim();
+        } else {
+          resumeText = req.file.buffer.toString('utf8').trim();
         }
       } catch (pdfErr) {
         return sendUploadError(res, 422, UNREADABLE_FILE_MESSAGE);
@@ -156,23 +190,35 @@ router.post('/analyze', handleUpload, async (req, res) => {
     if (!resumeText || resumeText.trim().length < 5) {
       return sendUploadError(res, 422, UNREADABLE_FILE_MESSAGE);
     }
+    if (resumeText.length > 50000) {
+      return sendUploadError(res, 413, 'Extracted resume text must be 50,000 characters or fewer.');
+    }
 
     if (req.file && !isLikelyResumeText(resumeText)) {
       return sendUploadError(res, 422, INVALID_DOCUMENT_MESSAGE);
     }
-    let targetJobDescription = req.body.targetJobDescription || '';
+    let targetJobDescription = typeof body.targetJobDescription === 'string'
+      ? body.targetJobDescription.trim().slice(0, 5000)
+      : '';
     let jobRequiredSkills = [];
 
     // Parse jobRequiredSkills if passed as JSON string
-    if (req.body.jobRequiredSkills) {
+    if (body.jobRequiredSkills) {
       try {
-        jobRequiredSkills = typeof req.body.jobRequiredSkills === 'string'
-          ? JSON.parse(req.body.jobRequiredSkills)
-          : req.body.jobRequiredSkills;
+        jobRequiredSkills = typeof body.jobRequiredSkills === 'string'
+          ? JSON.parse(body.jobRequiredSkills)
+          : body.jobRequiredSkills;
       } catch (e) {
-        jobRequiredSkills = req.body.jobRequiredSkills.split(',').map(s => s.trim()).filter(Boolean);
+        jobRequiredSkills = typeof body.jobRequiredSkills === 'string'
+          ? body.jobRequiredSkills.split(',').map(s => s.trim()).filter(Boolean)
+          : [];
       }
     }
+    if (!Array.isArray(jobRequiredSkills) || jobRequiredSkills.length > 100
+      || jobRequiredSkills.some(skill => typeof skill !== 'string' || skill.length > 100)) {
+      return sendUploadError(res, 400, 'Required skills must be a list of up to 100 text entries.');
+    }
+    jobRequiredSkills = jobRequiredSkills.map(skill => skill.trim()).filter(Boolean);
 
     // Default JD description if empty
     if (!targetJobDescription) {
@@ -192,11 +238,11 @@ router.post('/analyze', handleUpload, async (req, res) => {
 
     // User preferences (location, salary)
     let preferences = {};
-    if (req.body.preferences) {
+    if (body.preferences) {
       try {
-        preferences = typeof req.body.preferences === 'string'
-          ? JSON.parse(req.body.preferences)
-          : req.body.preferences;
+        preferences = typeof body.preferences === 'string'
+          ? JSON.parse(body.preferences)
+          : body.preferences;
       } catch (e) {
         preferences = {};
       }
@@ -205,8 +251,14 @@ router.post('/analyze', handleUpload, async (req, res) => {
     // MODULE 1: Resume Acquisition & Preprocessing (T = P(R), Tc = {w1, ..., wn})
     const resumeParsed = parseResumeContent(resumeText);
 
-    // MODULE 2: Semantic Analysis & Contextual Embedding (Vr = f(Tc), Vj = f(J), Sim(Vr, Vj))
-    const semanticResult = computeSemanticMatch(resumeParsed, targetJobDescription);
+    // MODULE 2: Semantic Analysis & Contextual Matching
+    const jobAnalysisText = [targetJobTitle, targetJobDescription, jobResponsibilities].filter(Boolean).join('. ');
+    const semanticResult = computeSemanticMatch(resumeParsed, jobAnalysisText);
+    const responsibilityMatch = matchResponsibilities(resumeParsed, jobResponsibilities);
+    const jobKeywords = extractJobKeywords(jobResponsibilities || targetJobDescription, resumeText);
+    const keywordAlignmentScore = jobKeywords.length
+      ? jobKeywords.filter(keyword => keyword.present).length / jobKeywords.length
+      : 1;
 
     // If no explicit skills provided, infer target skills from JD
     if (jobRequiredSkills.length === 0) {
@@ -215,13 +267,22 @@ router.post('/analyze', handleUpload, async (req, res) => {
         : ['JavaScript', 'React.js', 'Node.js', 'Git & Version Control', 'RESTful APIs'];
     }
 
-    // MODULE 3: ATS Compatibility Scoring (ATS_score = alpha*Sk + beta*Ss + gamma*Sc + delta*Sf)
+    // MODULE 3: Weighted ATS scoring with optional responsibility alignment
+    const experienceSection = resumeParsed.sections.experience.trim().length > 0;
+    const projectSection = resumeParsed.sections.projects.trim().length > 0;
+    const experienceProjectsScore = responsibilityMatch
+      ? responsibilityMatch.score * 0.7 + (experienceSection ? 0.18 : 0) + (projectSection ? 0.12 : 0)
+      : semanticResult.semanticSimilarity * 0.7 + (experienceSection ? 0.18 : 0) + (projectSection ? 0.12 : 0);
     const atsScoreResult = computeATSScore({
       extractedSkills: resumeParsed.extractedSkills,
       jobRequiredSkills: jobRequiredSkills,
+      resumeText,
       semanticSimilarity: semanticResult.semanticSimilarity,
       sectionCompletenessRatio: resumeParsed.sectionCompletenessRatio,
-      formattingScore: resumeParsed.formatting.formattingScore
+      formattingScore: resumeParsed.formatting.formattingScore,
+      keywordAlignmentScore,
+      responsibilityScore: responsibilityMatch?.score ?? null,
+      experienceProjectsScore
     });
 
     // MODULE 4: Personalized Feedback Generation (G = Kj - E)
@@ -242,9 +303,11 @@ router.post('/analyze', handleUpload, async (req, res) => {
         resumeText,
         targetJobTitle,
         targetJobDescription,
+        jobResponsibilities,
         atsScore: atsScoreResult.percentage,
-        matchedSkills: atsScoreResult.breakdown.keywordMatch.matched,
-        missingSkills: atsScoreResult.breakdown.keywordMatch.missing
+        matchedSkills: atsScoreResult.breakdown.technicalSkills.matched,
+        missingSkills: atsScoreResult.breakdown.technicalSkills.missing,
+        responsibilityMatches: responsibilityMatch?.matches || []
       });
     } catch (geminiErr) {
       console.warn('Gemini analysis skipped:', geminiErr.message);
@@ -258,9 +321,12 @@ router.post('/analyze', handleUpload, async (req, res) => {
       targetJob: {
         title: targetJobTitle,
         description: targetJobDescription,
-        requiredSkills: jobRequiredSkills
+        requiredSkills: jobRequiredSkills,
+        responsibilities: jobResponsibilities
       },
       atsScore: atsScoreResult,
+      responsibilityMatch,
+      jobKeywords,
       resumeFeatures: {
         totalWords: resumeParsed.formatting.totalWords,
         detectedSections: resumeParsed.detectedSectionsList,
@@ -270,10 +336,10 @@ router.post('/analyze', handleUpload, async (req, res) => {
       extractedSkills: resumeParsed.extractedSkills,
       extractedSkillNames: resumeParsed.extractedSkillNames,
       skillGap: {
-        missingCount: atsScoreResult.breakdown.keywordMatch.missing.length,
-        missingSkills: atsScoreResult.breakdown.keywordMatch.missing,
-        matchedCount: atsScoreResult.breakdown.keywordMatch.matched.length,
-        matchedSkills: atsScoreResult.breakdown.keywordMatch.matched
+        missingCount: atsScoreResult.breakdown.technicalSkills.missing.length,
+        missingSkills: atsScoreResult.breakdown.technicalSkills.missing,
+        matchedCount: atsScoreResult.breakdown.technicalSkills.matched.length,
+        matchedSkills: atsScoreResult.breakdown.technicalSkills.matched
       },
       feedback: personalizedFeedback,
       careerRecommendations,

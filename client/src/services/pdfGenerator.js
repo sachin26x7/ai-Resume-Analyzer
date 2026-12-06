@@ -24,19 +24,20 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
     const BOT  = PH - M - 8;   // bottom safe zone
 
     // ── Colours (RGB) ────────────────────────────────────────────────────────
-    const GREEN      = [46, 125, 50];
-    const GREEN_LIGHT= [76, 175, 80];
+    const ACCENT      = [166, 95, 61];
+    const ACCENT_LIGHT= [188, 121, 88];
     const WHITE      = [255, 255, 255];
     const BLACK      = [25, 25, 25];
     const DARK_GREY  = [60, 60, 60];
     const MID_GREY   = [120, 120, 120];
     const LIGHT_GREY = [210, 210, 210];
     const BG_GREY    = [247, 248, 250];
-    const RED        = [198, 40, 40];
-    const AMBER      = [230, 120, 10];
-    const GREEN_BG   = [232, 245, 233];
-    const RED_BG     = [255, 235, 238];
-    const AMBER_BG   = [255, 248, 225];
+    const LOW_SCORE  = [141, 78, 49];
+    const MID_SCORE  = [117, 90, 64];
+    const HIGH_SCORE = [87, 83, 78];
+    const LOW_SCORE_BG = [243, 233, 225];
+    const MID_SCORE_BG = [243, 238, 230];
+    const HIGH_SCORE_BG = [238, 236, 231];
 
     // ── Data ─────────────────────────────────────────────────────────────────
     const {
@@ -144,11 +145,11 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
     function sectionHeader(num, title) {
       checkPage(14);
       y += 5;
-      pdf.setFillColor(...GREEN_LIGHT);
+      pdf.setFillColor(...ACCENT_LIGHT);
       pdf.roundedRect(M, y, CW, 8, 1, 1, 'F');
 
       // number badge
-      pdf.setFillColor(...GREEN);
+      pdf.setFillColor(...ACCENT);
       pdf.circle(M + 5, y + 4, 3.5, 'F');
       pdf.setFontSize(8);
       pdf.setFont('helvetica', 'bold');
@@ -178,8 +179,8 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
     // PAGE 1 HEADER
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    // Green header band
-    pdf.setFillColor(...GREEN_LIGHT);
+    // Copper header band
+    pdf.setFillColor(...ACCENT);
     pdf.rect(0, 0, PW, 42, 'F');
 
     // Report label
@@ -198,18 +199,20 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
     // Sub-line
     pdf.setFontSize(8);
     pdf.setFont('helvetica', 'normal');
-    pdf.setTextColor(220, 240, 220);
+    pdf.setTextColor(245, 231, 220);
     const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
     const subLine = `Target Role: ${role}   |   Generated: ${dateStr}`;
     pdf.text(subLine.slice(0, 80), M, 34);
 
     // Score badge (right side)
     const badgeX = PW - M - 36;
+    const scoreColor = score >= 70 ? HIGH_SCORE : score >= 50 ? MID_SCORE : LOW_SCORE;
+    pdf.setFillColor(...scoreColor);
+    pdf.roundedRect(badgeX, 6, 36, 30, 2, 2, 'F');
     pdf.setDrawColor(...WHITE);
     pdf.setLineWidth(0.6);
     pdf.roundedRect(badgeX, 6, 36, 30, 2, 2, 'S');
 
-    const scoreColor = score >= 70 ? [46, 160, 50] : score >= 50 ? AMBER : RED;
     pdf.setFontSize(24);
     pdf.setFont('helvetica', 'bold');
     pdf.setTextColor(...WHITE);
@@ -242,18 +245,24 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
     sectionHeader(1, 'ATS Scoring Breakdown');
 
     const factors = [
-      { label: 'Keyword Match',     weight: '30%', val: breakdown?.keywordMatch?.percentage       ?? 0, sub: `${matched.length} skills` },
-      { label: 'Semantic Vector',   weight: '35%', val: breakdown?.semanticSimilarity?.percentage  ?? 0, sub: 'Cosine match' },
-      { label: 'Section Structure', weight: '20%', val: breakdown?.sectionCompleteness?.percentage ?? 0, sub: 'Headers found' },
-      { label: 'Formatting',        weight: '15%', val: breakdown?.formattingReadability?.percentage ?? 0, sub: 'Impact metrics' },
-    ];
+      'responsibilityAlignment',
+      'technicalSkills',
+      'semanticSimilarity',
+      'experienceProjects',
+      'resumeStructure'
+    ].filter(key => breakdown[key]).map(key => ({
+      label: breakdown[key].label,
+      weight: `${Math.round(breakdown[key].weight * 100)}%`,
+      val: breakdown[key].percentage,
+      sub: key === 'technicalSkills' ? `${breakdown[key].matched?.length || 0} skills` : 'Weighted evidence'
+    }));
 
-    const colW  = (CW - 9) / 4;
+    const colW  = (CW - (factors.length - 1) * 3) / factors.length;
     const cardH = 24;
     factors.forEach((f, i) => {
       const bx = M + i * (colW + 3);
-      const bcolor = f.val >= 70 ? GREEN_BG : f.val >= 50 ? AMBER_BG : RED_BG;
-      const tcolor = f.val >= 70 ? GREEN  : f.val >= 50 ? AMBER  : RED;
+      const bcolor = f.val >= 70 ? HIGH_SCORE_BG : f.val >= 50 ? MID_SCORE_BG : LOW_SCORE_BG;
+      const tcolor = f.val >= 70 ? HIGH_SCORE : f.val >= 50 ? MID_SCORE : LOW_SCORE;
 
       fillRect(bx, y, colW, cardH, 1.5, bcolor);
       strokeRect(bx, y, colW, cardH, 1.5, LIGHT_GREY);
@@ -295,40 +304,40 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
     checkPage(skillCardH + 4);
 
     // Matched card
-    fillRect(M, y, halfW, skillCardH, 1.5, GREEN_BG);
-    strokeRect(M, y, halfW, skillCardH, 1.5, [180, 220, 180]);
+    fillRect(M, y, halfW, skillCardH, 1.5, HIGH_SCORE_BG);
+    strokeRect(M, y, halfW, skillCardH, 1.5, LIGHT_GREY);
     pdf.setFontSize(7.5);
     pdf.setFont('helvetica', 'bold');
-    pdf.setTextColor(...GREEN);
+    pdf.setTextColor(...HIGH_SCORE);
     pdf.text(`MATCHED SKILLS (${matched.length})`, M + 3, y + 7);
 
     let sx = M + 3, sy = y + 12;
     matched.forEach(s => {
       const label = sanitize(s).slice(0, 14);
-      const w = chip(label, sx, sy, [200, 235, 200], GREEN) + 2;
+      const w = chip(label, sx, sy, HIGH_SCORE_BG, HIGH_SCORE) + 2;
       sx += w;
       if (sx > M + halfW - 5) { sx = M + 3; sy += 6; }
     });
 
     // Missing card
     const mx = M + halfW + 4;
-    fillRect(mx, y, halfW, skillCardH, 1.5, RED_BG);
-    strokeRect(mx, y, halfW, skillCardH, 1.5, [240, 190, 190]);
+    fillRect(mx, y, halfW, skillCardH, 1.5, LOW_SCORE_BG);
+    strokeRect(mx, y, halfW, skillCardH, 1.5, LIGHT_GREY);
     pdf.setFontSize(7.5);
     pdf.setFont('helvetica', 'bold');
-    pdf.setTextColor(...RED);
+    pdf.setTextColor(...LOW_SCORE);
     pdf.text(`SKILL GAPS (${missing.length})`, mx + 3, y + 7);
 
     if (missing.length === 0) {
       pdf.setFontSize(7);
       pdf.setFont('helvetica', 'italic');
-      pdf.setTextColor(...GREEN);
+      pdf.setTextColor(...HIGH_SCORE);
       pdf.text('Perfect alignment!', mx + 3, y + 14);
     } else {
       let gx = mx + 3, gy = y + 12;
       missing.forEach(s => {
         const label = sanitize(s).slice(0, 14);
-        const w = chip(label, gx, gy, [255, 205, 205], RED) + 2;
+        const w = chip(label, gx, gy, LOW_SCORE_BG, LOW_SCORE) + 2;
         gx += w;
         if (gx > mx + halfW - 5) { gx = mx + 3; gy += 6; }
       });
@@ -343,11 +352,11 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
 
       // Verdict pill
       checkPage(10);
-      fillRect(M, y, 70, 7, 1.5, GREEN_BG);
-      strokeRect(M, y, 70, 7, 1.5, [180, 220, 180]);
+      fillRect(M, y, 70, 7, 1.5, HIGH_SCORE_BG);
+      strokeRect(M, y, 70, 7, 1.5, LIGHT_GREY);
       pdf.setFontSize(8);
       pdf.setFont('helvetica', 'bold');
-      pdf.setTextColor(...GREEN);
+      pdf.setTextColor(...HIGH_SCORE);
       pdf.text(`Verdict: ${verdict}`, M + 3, y + 5);
 
       if (geminiInsights.source) {
@@ -383,11 +392,11 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
         checkPage(swH + 4);
 
         // Strengths
-        fillRect(M, y, halfW, swH, 1.5, GREEN_BG);
-        strokeRect(M, y, halfW, swH, 1.5, [180, 220, 180]);
+        fillRect(M, y, halfW, swH, 1.5, HIGH_SCORE_BG);
+        strokeRect(M, y, halfW, swH, 1.5, LIGHT_GREY);
         pdf.setFontSize(7.5);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...GREEN);
+        pdf.setTextColor(...HIGH_SCORE);
         pdf.text('KEY STRENGTHS', M + 3, y + 7);
         strengths.slice(0, 4).forEach((s, i) => {
           const ls = pdf.splitTextToSize(`+ ${s}`, halfW - 6);
@@ -398,11 +407,11 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
         });
 
         // Weaknesses
-        fillRect(mx, y, halfW, swH, 1.5, RED_BG);
-        strokeRect(mx, y, halfW, swH, 1.5, [240, 190, 190]);
+        fillRect(mx, y, halfW, swH, 1.5, LOW_SCORE_BG);
+        strokeRect(mx, y, halfW, swH, 1.5, LIGHT_GREY);
         pdf.setFontSize(7.5);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...RED);
+        pdf.setTextColor(...LOW_SCORE);
         pdf.text('AREAS TO IMPROVE', mx + 3, y + 7);
         weaknesses.slice(0, 4).forEach((w, i) => {
           const lw = pdf.splitTextToSize(`- ${w}`, halfW - 6);
@@ -437,7 +446,7 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
         // Original label
         pdf.setFontSize(7);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...RED);
+        pdf.setTextColor(...LOW_SCORE);
         pdf.text('ORIGINAL  (before):', M + 3, y + 5.5);
         pdf.setFont('helvetica', 'normal');
         pdf.setTextColor(...MID_GREY);
@@ -445,7 +454,7 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
 
         const optY = y + 9.5 + origLines.length * 4.2 + 2;
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...GREEN);
+        pdf.setTextColor(...ACCENT);
         pdf.text('OPTIMIZED (after):', M + 3, optY);
         pdf.setFont('helvetica', 'normal');
         pdf.setTextColor(...DARK_GREY);
@@ -471,20 +480,20 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
         const fH = tLines.length * 4.5 + dLines.length * 4 + 14;
         checkPage(fH + 4);
 
-        fillRect(M, y, CW, fH, 1.5, AMBER_BG);
-        strokeRect(M, y, CW, fH, 1.5, [230, 180, 100]);
+        fillRect(M, y, CW, fH, 1.5, MID_SCORE_BG);
+        strokeRect(M, y, CW, fH, 1.5, LIGHT_GREY);
 
         // Priority badge
-        fillRect(M + 3, y + 3, 30, 5.5, 1, AMBER_BG);
+        fillRect(M + 3, y + 3, 30, 5.5, 1, MID_SCORE_BG);
         pdf.setFontSize(7);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...AMBER);
+        pdf.setTextColor(...MID_SCORE);
         pdf.text('[HIGH PRIORITY]', M + 3, y + 7.5);
 
         if (impact) {
           pdf.setFontSize(7);
           pdf.setFont('helvetica', 'bold');
-          pdf.setTextColor(...GREEN);
+          pdf.setTextColor(...ACCENT);
           pdf.text(impact.slice(0, 40), PW - M - 3, y + 7.5, { align: 'right' });
         }
 
@@ -518,7 +527,7 @@ export async function generateStructuredPdf(analysisResult, fileName = 'ATS_Audi
       topRecs.slice(0, 3).forEach((rec, i) => {
         const rx  = M + i * (recW + 3);
         const pct = rec.matchPercentage || rec.overallMatch || 75;
-        const bc  = pct >= 70 ? GREEN_LIGHT : pct >= 50 ? AMBER : RED;
+        const bc  = pct >= 70 ? ACCENT_LIGHT : pct >= 50 ? MID_SCORE : LOW_SCORE;
 
         fillRect(rx, y, recW, recH, 1.5, BG_GREY);
         strokeRect(rx, y, recW, recH, 1.5, LIGHT_GREY);

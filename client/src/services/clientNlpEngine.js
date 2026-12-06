@@ -3,7 +3,7 @@
  * Mirrors the research paper formulas for instant client-side evaluation & live editor updates:
  * - Module 1: Preprocessing & Rule-based Section Extraction
  * - Module 2: Semantic Feature Extraction & Contextual Vector Space Sim(Vr, Vj)
- * - Module 3: ATS Score = alpha*Sk + beta*Ss + gamma*Sc + delta*Sf (alpha=0.30, beta=0.35, gamma=0.20, delta=0.15)
+ * - Module 3: Weighted ATS score with optional responsibility alignment
  * - Module 4: Feedback G = Kj - E
  * - Module 5: Career Recommendation Match_i = Sim(Vr, Vi)
  */
@@ -93,10 +93,11 @@ export const PRESET_ROLES = [
 ];
 
 export const WEIGHTS = {
-  ALPHA: 0.30, // Keyword Match (Sk)
-  BETA: 0.35,  // Semantic Similarity (Ss)
-  GAMMA: 0.20, // Section Completeness (Sc)
-  DELTA: 0.15  // Formatting & Readability (Sf)
+  responsibilityAlignment: 0.30,
+  technicalSkills: 0.25,
+  semanticSimilarity: 0.20,
+  experienceProjects: 0.15,
+  resumeStructure: 0.10
 };
 
 const STOP_WORDS = new Set([
@@ -171,7 +172,79 @@ function computeCosineSim(tokensA, tokensB) {
   return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, jobRequiredSkills = [], preferences = {}) {
+function analyzeResponsibilities(resumeText, responsibilities) {
+  const items = [...new Set(responsibilities.split(/\n|[;•●▪]+|(?<=[.!?])\s+|,(?=\s*(?:develop|build|integrate|optimi[sz]e|collaborate|maintain|design|architect|manage|implement|deliver|create|support|ensure|lead|coordinate|analyze|test)\b)/i)
+    .map(item => item.replace(/^\s*[-*•\d.)]+\s*/, '').trim())
+    .filter(item => item.split(/\s+/).length >= 2))].slice(0, 20);
+  if (!items.length) return null;
+
+  const evidenceLines = resumeText.split(/\n|(?<=[.!?])\s+/).map(line => line.trim()).filter(line => line.length >= 20);
+  const matches = items.map(responsibility => {
+    let bestScore = 0;
+    let evidence = '';
+    for (const line of evidenceLines) {
+      const score = computeCosineSim(tokenize(responsibility), tokenize(line));
+      if (score > bestScore) {
+        bestScore = score;
+        evidence = line;
+      }
+    }
+    const relevancePercentage = Math.round(bestScore * 100);
+    const status = relevancePercentage >= 35 ? 'matched' : relevancePercentage >= 15 ? 'partial' : 'missing';
+    const overlap = tokenize(responsibility).some(token => tokenize(evidence).includes(token));
+    return {
+      responsibility,
+      status,
+      matchType: status === 'missing' ? 'missing' : overlap ? 'exact' : 'semantic',
+      relevancePercentage,
+      evidence: status === 'missing' ? null : evidence,
+      explanation: status === 'missing'
+        ? 'No supporting example was found in the resume.'
+        : status === 'partial'
+          ? 'The resume has some related language, but it does not yet show a clear, direct example.'
+          : 'Related evidence was found in the resume.',
+      suggestion: status === 'matched'
+        ? 'Keep the supporting example prominent and describe your specific contribution.'
+        : 'If accurate, add a concrete experience or project example showing how you performed this responsibility.'
+    };
+  });
+  const counts = matches.reduce((result, item) => {
+    result[`${item.status}Count`] += 1;
+    return result;
+  }, { matchedCount: 0, partialCount: 0, missingCount: 0 });
+  const skills = extractSkills(responsibilities).map(skill => skill.name);
+  const resumeSkills = new Set(extractSkills(resumeText).map(skill => skill.name));
+  const importantFound = skills.filter(skill => resumeSkills.has(skill));
+  const importantMissing = skills.filter(skill => !resumeSkills.has(skill));
+  return {
+    totalCount: matches.length,
+    ...counts,
+    score: matches.reduce((total, item) => total + item.relevancePercentage / 100, 0) / matches.length,
+    matches,
+    keywordAnalysis: {
+      importantFound,
+      importantMissing,
+      semanticMatches: [],
+      recommendedToInclude: importantMissing
+    }
+  };
+}
+
+function getGroundedBullets(resumeText) {
+  return resumeText.split(/\r?\n/)
+    .map(line => line.trim().replace(/^(?:[-*•▪]|\d+[.)])\s*/, ''))
+    .filter(line => line.length >= 25 && /^(worked on|responsible for|helped|was involved in)\b/i.test(line))
+    .slice(0, 5)
+    .map(original => ({
+      original,
+      improved: original.replace(/^(worked on|was involved in)\b/i, 'Contributed to')
+        .replace(/^responsible for\b/i, 'Managed')
+        .replace(/^helped\b/i, 'Supported'),
+      reason: 'Tightens the wording while preserving the original experience and avoiding unsupported metrics.'
+    }));
+}
+
+export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, jobRequiredSkills = [], preferences = {}, jobResponsibilities = '') {
   const text = resumeText || '';
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   const words = text.split(/\s+/).filter(Boolean);
@@ -220,24 +293,31 @@ export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, 
 
   // 3. Extracted Skills & Keywords
   const extractedSkills = extractSkills(text);
-  const targetTokens = tokenize(targetJobDesc || targetRoleTitle);
+  const responsibilityMatch = analyzeResponsibilities(text, jobResponsibilities);
+  const targetText = [targetRoleTitle, targetJobDesc, jobResponsibilities].filter(Boolean).join(' ');
+  const targetTokens = tokenize(targetText);
   const requestedSkills = Array.isArray(jobRequiredSkills) ? jobRequiredSkills.filter(Boolean) : [];
-  const jobSkills = extractSkills(targetJobDesc || targetRoleTitle);
+  const jobSkills = extractSkills(targetText);
   const jobSkillNames = requestedSkills.length > 0
     ? requestedSkills
     : jobSkills.length > 0
     ? jobSkills.map(s => s.name)
     : ['JavaScript', 'React.js', 'Node.js', 'Git & Version Control', 'RESTful APIs'];
 
+  const normalizeRequiredSkill = skill => (extractSkills(skill)[0]?.name || skill).toLowerCase();
   const extractedSet = new Set(extractedSkills.map(s => s.name.toLowerCase()));
-  const matchedSkills = jobSkillNames.filter(s => extractedSet.has(s.toLowerCase()));
-  const missingSkills = jobSkillNames.filter(s => !extractedSet.has(s.toLowerCase()));
+  const matchedSkills = jobSkillNames.filter(s => extractedSet.has(normalizeRequiredSkill(s)));
+  const missingSkills = jobSkillNames.filter(s => !extractedSet.has(normalizeRequiredSkill(s)));
   const Sk = jobSkillNames.length > 0 ? (matchedSkills.length / jobSkillNames.length) : 0.8;
+  const exactMatches = matchedSkills.filter(skill => text.toLowerCase().includes(skill.toLowerCase()));
+  const semanticMatches = matchedSkills.filter(skill => !exactMatches.includes(skill));
 
   // 4. Semantic Similarity (Ss)
   const resumeTokens = tokenize(text);
   const baseCosine = computeCosineSim(resumeTokens, targetTokens);
-  const categoryOverlap = jobSkills.length > 0 ? (matchedSkills.length / jobSkills.length) : 0.7;
+  const categoryOverlap = jobSkills.length > 0
+    ? (jobSkills.filter(skill => extractedSet.has(skill.name.toLowerCase())).length / jobSkills.length)
+    : 0;
   const Ss = Math.min(Math.max((baseCosine * 0.7 + categoryOverlap * 0.3), 0.2), 0.96);
 
   // 5. Formatting & Readability (Sf)
@@ -245,8 +325,38 @@ export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, 
   const bulletRatio = lines.length > 0 ? Math.min(bulletLines.length / (lines.length * 0.35), 1.0) : 0.5;
   const Sf = Math.min(Math.max((bulletRatio * 0.4 + Sc * 0.4 + (words.length > 250 ? 0.2 : 0.1)), 0.45), 0.95);
 
-  // Master Score Calculation: ATS = alpha*Sk + beta*Ss + gamma*Sc + delta*Sf
-  const rawScore = (WEIGHTS.ALPHA * Sk) + (WEIGHTS.BETA * Ss) + (WEIGHTS.GAMMA * Sc) + (WEIGHTS.DELTA * Sf);
+  const hasExperience = detectedSections.includes('experience');
+  const hasProjects = detectedSections.includes('projects');
+  const experienceScore = responsibilityMatch
+    ? responsibilityMatch.score * 0.7 + (hasExperience ? 0.18 : 0) + (hasProjects ? 0.12 : 0)
+    : Ss * 0.7 + (hasExperience ? 0.18 : 0) + (hasProjects ? 0.12 : 0);
+  const keywordSource = jobResponsibilities || targetJobDesc || '';
+  const jobKeywords = [...new Set(tokenize(keywordSource))].slice(0, 15).map(keyword => ({
+    keyword,
+    present: tokenize(text).includes(keyword),
+    matchType: tokenize(text).includes(keyword) ? 'exact' : 'missing'
+  }));
+  const keywordAlignmentScore = jobKeywords.length
+    ? jobKeywords.filter(keyword => keyword.present).length / jobKeywords.length
+    : 1;
+  const structureScore = Sc * 0.6 + Sf * 0.3 + keywordAlignmentScore * 0.1;
+  const scoringWeights = responsibilityMatch
+    ? WEIGHTS
+    : {
+        technicalSkills: 0.25 / 0.70,
+        semanticSimilarity: 0.20 / 0.70,
+        experienceProjects: 0.15 / 0.70,
+        resumeStructure: 0.10 / 0.70
+      };
+  const scoreValues = {
+    responsibilityAlignment: responsibilityMatch?.score ?? null,
+    technicalSkills: Sk,
+    semanticSimilarity: Ss,
+    experienceProjects: experienceScore,
+    resumeStructure: structureScore
+  };
+  const rawScore = Object.entries(scoringWeights)
+    .reduce((total, [category, weight]) => total + scoreValues[category] * weight, 0);
   const finalScore = Number(rawScore.toFixed(3));
   const percentage = Math.round(finalScore * 100);
 
@@ -276,9 +386,9 @@ export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, 
       priority: 'HIGH',
       priorityRank: 1,
       title: `Integrate ${missingSkills.length} Critical Target Skills`,
-      impact: `+${Math.round(WEIGHTS.ALPHA * (missingSkills.length / Math.max(jobSkillNames.length, 1)) * 100)}% potential ATS boost`,
+      impact: `+${Math.round(scoringWeights.technicalSkills * (missingSkills.length / Math.max(jobSkillNames.length, 1)) * 100)}% potential ATS boost`,
       description: `Target job description emphasizes required competencies missing in your resume text.`,
-      actionItems: missingSkills.slice(0, 5).map(s => `Incorporate hands-on experience with: "${s}"`),
+      actionItems: missingSkills.slice(0, 5).map(s => `If you have hands-on experience with "${s}", add a truthful example; otherwise prioritize learning it.`),
       chips: missingSkills.slice(0, 6)
     });
   }
@@ -309,7 +419,7 @@ export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, 
       priority: 'MEDIUM',
       priorityRank: 3,
       title: `Add Standard Section Headers: ${missingSec.map(s => s.toUpperCase()).join(', ')}`,
-      impact: `+${Math.round(WEIGHTS.GAMMA * 0.5 * 100)}% completeness boost`,
+      impact: `+${Math.round(scoringWeights.resumeStructure * 0.5 * 100)}% completeness boost`,
       description: 'Standard section headers ensure ATS parsers can categorize your qualifications correctly.',
       actionItems: missingSec.map(s => `Add dedicated "${s.toUpperCase()}" header`)
     });
@@ -442,36 +552,31 @@ export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, 
     };
   }).sort((a, b) => b.similarityScore - a.similarityScore);
 
-  const topMatchedStr = matchedSkills.slice(0, 3).join(', ') || 'modern software engineering';
+  const topMatchedStr = matchedSkills.slice(0, 3).join(', ') || 'the identified target skills';
   const topMissingStr = missingSkills.slice(0, 3).join(', ') || 'cloud infrastructure';
 
   const geminiInsights = {
     source: 'Gemini AI Intelligence Engine',
-    executiveCritique: `Candidate demonstrates strong technical alignment for ${targetRoleTitle} with solid fundamentals in ${topMatchedStr}. Integrating quantifiable impact metrics and addressing gaps in ${topMissingStr} will maximize interview conversion.`,
+    executiveCritique: `The resume shows documented alignment for ${targetRoleTitle} in ${topMatchedStr}. Add evidence for ${topMissingStr} only if it reflects genuine experience, and quantify outcomes only when verifiable.`,
     recruiterHiringVerdict: percentage >= 85 ? 'Fast-Track Interview' : (percentage >= 70 ? 'Strong Contender' : (percentage >= 50 ? 'Competitive with Minor Edits' : 'Needs Targeted Revisions')),
     keyStrengths: [
       `Demonstrated proficiency in primary domain stack (${topMatchedStr})`,
-      `Structured experience trajectory aligning with ${targetRoleTitle} responsibilities`,
-      `Clear technical baseline with recognized developer tooling and frameworks`
+      responsibilityMatch?.matchedCount
+        ? `Resume evidence supports ${responsibilityMatch.matchedCount} supplied job responsibilities`
+        : `Relevant experience can be highlighted more clearly for ${targetRoleTitle}`,
+      `${extractedSkills.length} technical skills were identified in the resume`
     ],
     criticalWeaknesses: [
       missingSkills.length > 0
         ? `Missing explicit keywords for target requirements: ${topMissingStr}`
-        : `Bullet points could feature higher density of quantifiable business results (%)`,
-      `Experience bullets could be strengthened by emphasizing measurable outcomes`
+        : `Highlight the strongest relevant experience and projects`,
+      `Add measurable outcomes only when they can be verified from your actual work`
     ],
-    rewrittenBulletPoints: [
-      {
-        original: "Worked on frontend and backend web applications using modern frameworks.",
-        improved: `Architected and deployed full-stack ${targetRoleTitle} microservices, reducing API response times by 35% and supporting 100k+ monthly active users.`,
-        reason: "Replaces passive verbs with strong action verbs ('Architected', 'Deployed') and attaches clear scale metrics."
-      },
-      {
-        original: "Responsible for managing database queries and fixing performance bugs.",
-        improved: "Optimized complex MongoDB/SQL indexing queries, cutting database latency from 450ms to 120ms (73% throughput increase).",
-        reason: "Quantifies technical optimization with precise baseline-to-result numbers that ATS parsers rank highly."
-      }
-    ],
+    jobSpecificRecommendations: (responsibilityMatch?.matches || [])
+      .filter(item => item.status !== 'matched')
+      .slice(0, 4)
+      .map(item => `${item.suggestion} Target: ${item.responsibility}`),
+    rewrittenBulletPoints: getGroundedBullets(text),
     interviewPrepQuestions: [
       {
         question: `How have you designed and scaled backend/frontend architectures specifically utilizing ${topMatchedStr.split(', ')[0] || 'modern tech'}?`,
@@ -494,42 +599,66 @@ export function analyzeResumeClient(resumeText, targetRoleTitle, targetJobDesc, 
     targetJob: {
       title: targetRoleTitle,
       description: targetJobDesc,
-      requiredSkills: jobSkillNames
+      requiredSkills: jobSkillNames,
+      responsibilities: jobResponsibilities
     },
+    responsibilityMatch,
+    jobKeywords,
     atsScore: {
       overallScore: finalScore,
       percentage,
       tier,
       tierColor,
+      explanation: responsibilityMatch
+        ? 'Weighted across job responsibilities (30%), technical skills (25%), semantic similarity (20%), relevant experience and projects (15%), and resume structure (10%).'
+        : 'The optional responsibility weight was redistributed proportionally across the remaining scoring categories.',
       breakdown: {
-        keywordMatch: {
+        ...(responsibilityMatch ? {
+          responsibilityAlignment: {
+            label: 'Job Responsibility Alignment',
+            rawScore: responsibilityMatch.score,
+            percentage: Math.round(responsibilityMatch.score * 100),
+            weight: WEIGHTS.responsibilityAlignment,
+            weightedContribution: Number((WEIGHTS.responsibilityAlignment * responsibilityMatch.score).toFixed(3))
+          }
+        } : {}),
+        technicalSkills: {
+          label: 'Technical Skills Matching',
           rawScore: Sk,
           percentage: Math.round(Sk * 100),
-          weight: WEIGHTS.ALPHA,
-          weightedContribution: Number((WEIGHTS.ALPHA * Sk).toFixed(3)),
+          weight: scoringWeights.technicalSkills,
+          weightedContribution: Number((scoringWeights.technicalSkills * Sk).toFixed(3)),
+          matchedCount: matchedSkills.length,
+          totalRequired: jobSkillNames.length,
           matched: matchedSkills,
+          exactMatches,
+          semanticMatches,
+          partialMatches: [],
           missing: missingSkills
         },
         semanticSimilarity: {
+          label: 'Semantic Similarity',
           rawScore: Ss,
           percentage: Math.round(Ss * 100),
-          weight: WEIGHTS.BETA,
-          weightedContribution: Number((WEIGHTS.BETA * Ss).toFixed(3))
+          weight: scoringWeights.semanticSimilarity,
+          weightedContribution: Number((scoringWeights.semanticSimilarity * Ss).toFixed(3))
         },
-        sectionCompleteness: {
-          rawScore: Sc,
-          percentage: Math.round(Sc * 100),
-          weight: WEIGHTS.GAMMA,
-          weightedContribution: Number((WEIGHTS.GAMMA * Sc).toFixed(3))
+        experienceProjects: {
+          label: 'Relevant Experience & Projects',
+          rawScore: experienceScore,
+          percentage: Math.round(experienceScore * 100),
+          weight: scoringWeights.experienceProjects,
+          weightedContribution: Number((scoringWeights.experienceProjects * experienceScore).toFixed(3))
         },
-        formattingReadability: {
-          rawScore: Sf,
-          percentage: Math.round(Sf * 100),
-          weight: WEIGHTS.DELTA,
-          weightedContribution: Number((WEIGHTS.DELTA * Sf).toFixed(3))
+        resumeStructure: {
+          label: 'Resume Keywords & Structure',
+          rawScore: structureScore,
+          percentage: Math.round(structureScore * 100),
+          weight: scoringWeights.resumeStructure,
+          weightedContribution: Number((scoringWeights.resumeStructure * structureScore).toFixed(3))
         }
       },
-      weights: WEIGHTS
+      weights: scoringWeights
     },
     resumeFeatures: {
       totalWords: words.length,

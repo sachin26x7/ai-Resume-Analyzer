@@ -5,6 +5,8 @@
 const { parseResumeContent } = require('./nlp/preprocessor');
 const { computeSemanticMatch } = require('./nlp/semanticMatcher');
 const { computeATSScore } = require('./nlp/atsScorer');
+const { matchResponsibilities } = require('./nlp/responsibilityMatcher');
+const { validateBulletRewrites } = require('./nlp/geminiAnalyzer');
 const { generatePersonalizedFeedback } = require('./nlp/feedbackGenerator');
 const { recommendCareers } = require('./nlp/careerRecommender');
 
@@ -43,21 +45,68 @@ const targetJob = "Full Stack MERN Developer. Requires React.js, Node.js, Expres
 const semantic = computeSemanticMatch(parsed, targetJob);
 console.log('Semantic Similarity Ss:', semantic.semanticSimilarity);
 
-console.log('\n--- TEST 3: ATS Compatibility Scoring ---');
-const requiredSkills = ["React.js", "Node.js", "Express.js", "MongoDB", "JavaScript", "RESTful APIs", "Docker", "Git & Version Control"];
+console.log('\n--- TEST 3: Job Responsibility Evidence ---');
+const responsibilities = 'Build secure REST APIs with authentication.\nCollaborate with cross-functional teams.';
+const responsibilityMatch = matchResponsibilities(parsed, responsibilities);
+console.log('Responsibility counts:', {
+  matched: responsibilityMatch.matchedCount,
+  partial: responsibilityMatch.partialCount,
+  missing: responsibilityMatch.missingCount
+});
+if (responsibilityMatch.totalCount !== 2 || responsibilityMatch.matchedCount < 1) {
+  throw new Error('Responsibility matcher did not identify resume evidence as expected.');
+}
+const commaSeparatedResponsibilities = matchResponsibilities(
+  parsed,
+  'Develop and maintain scalable web applications, build RESTful APIs, integrate databases, optimize application performance, collaborate with cross-functional teams.'
+);
+if (commaSeparatedResponsibilities.totalCount !== 5) {
+  throw new Error('Comma-separated responsibilities should be evaluated individually.');
+}
+
+console.log('\n--- TEST 4: ATS Compatibility Scoring ---');
+const requiredSkills = ["React.js", "Node.js", "Express.js", "MongoDB", "JavaScript", "RESTful APIs", "Docker", "Git & Version Control", "Kubernetes"];
 const atsScore = computeATSScore({
   extractedSkills: parsed.extractedSkills,
   jobRequiredSkills: requiredSkills,
+  resumeText: sampleResume,
+  semanticSimilarity: semantic.semanticSimilarity,
+  sectionCompletenessRatio: parsed.sectionCompletenessRatio,
+  formattingScore: parsed.formatting.formattingScore,
+  responsibilityScore: responsibilityMatch.score
+});
+const weightsSum = Object.values(atsScore.weights).reduce((sum, weight) => sum + weight, 0);
+if (Math.abs(weightsSum - 1) > 0.0001 || atsScore.breakdown.responsibilityAlignment.weight !== 0.3) {
+  throw new Error('Responsibility-aware ATS weights must total 100%.');
+}
+const optionalJobScore = computeATSScore({
+  extractedSkills: parsed.extractedSkills,
+  jobRequiredSkills: requiredSkills,
+  resumeText: sampleResume,
   semanticSimilarity: semantic.semanticSimilarity,
   sectionCompletenessRatio: parsed.sectionCompletenessRatio,
   formattingScore: parsed.formatting.formattingScore
 });
+if (optionalJobScore.breakdown.responsibilityAlignment || Math.abs(
+  Object.values(optionalJobScore.weights).reduce((sum, weight) => sum + weight, 0) - 1
+) > 0.0001) {
+  throw new Error('The optional responsibility weight must be redistributed when absent.');
+}
+if (!optionalJobScore.breakdown.technicalSkills.missing.includes('Kubernetes')) {
+  throw new Error('A skill requested by the role must not be inferred from the job description alone.');
+}
+const safeBullets = validateBulletRewrites([{
+  original: 'Built secure REST APIs in Express.js with JWT authentication.',
+  improved: 'Built secure REST APIs in Express.js with JWT authentication, serving 50,000 users.'
+}], sampleResume);
+if (safeBullets.length !== 0) {
+  throw new Error('Bullet validation must reject unsupported metrics.');
+}
 console.log('Aggregate ATS Score:', atsScore.overallScore, `(${atsScore.percentage}%)`);
 console.log('Tier:', atsScore.tier);
-console.log('Breakdown Sk:', atsScore.breakdown.keywordMatch.percentage + '%');
+console.log('Breakdown Technical Skills:', atsScore.breakdown.technicalSkills.percentage + '%');
 console.log('Breakdown Ss:', atsScore.breakdown.semanticSimilarity.percentage + '%');
-console.log('Breakdown Sc:', atsScore.breakdown.sectionCompleteness.percentage + '%');
-console.log('Breakdown Sf:', atsScore.breakdown.formattingReadability.percentage + '%');
+console.log('Breakdown Responsibilities:', atsScore.breakdown.responsibilityAlignment.percentage + '%');
 
 console.log('\n--- TEST 4: Feedback Generation ---');
 const feedback = generatePersonalizedFeedback({

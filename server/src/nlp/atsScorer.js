@@ -1,159 +1,144 @@
-/**
- * ATS Compatibility Scoring Engine
- * 
- * Formula (from Research Paper Section IV-D & Table II):
- * ATS_score = alpha * Sk + beta * Ss + gamma * Sc + delta * Sf
- * 
- * Weights:
- * - alpha = 0.30 (Keyword Matching Score Sk)
- * - beta  = 0.35 (Semantic Similarity Score Ss)
- * - gamma = 0.20 (Section Completeness Score Sc)
- * - delta = 0.15 (Formatting & Readability Score Sf)
- * Total weight = 1.00
- */
+const { normalizeSkill } = require('./skillOntology');
 
 const WEIGHTS = {
-  ALPHA: 0.30, // Keyword Match
-  BETA:  0.35, // Semantic Match
-  GAMMA: 0.20, // Section Completeness
-  DELTA: 0.15  // Formatting & Readability
+  responsibilityAlignment: 0.30,
+  technicalSkills: 0.25,
+  semanticSimilarity: 0.20,
+  experienceProjects: 0.15,
+  resumeStructure: 0.10
 };
 
-/**
- * Calculates keyword matching score: Sk = |E ∩ Kj| / |Kj|
- */
-function calculateKeywordScore(extractedSkills, requiredKeywords) {
-  if (!requiredKeywords || requiredKeywords.length === 0) {
-    return {
-      score: 1.0,
-      matchedSkills: extractedSkills.map(s => s.name || s),
-      missingSkills: []
-    };
-  }
-
-  const extractedSet = new Set(
-    extractedSkills.map(s => (typeof s === 'string' ? s : s.name).toLowerCase().trim())
+function calculateKeywordScore(extractedSkills, requiredKeywords, resumeText = '') {
+  const resumeSkills = new Set(
+    extractedSkills.map(skill => normalizeSkill(typeof skill === 'string' ? skill : skill.name).toLowerCase())
   );
-
   const matched = [];
+  const exactMatches = [];
+  const semanticMatches = [];
   const missing = [];
 
-  for (const req of requiredKeywords) {
-    const reqName = (typeof req === 'string' ? req : req.name).trim();
-    if (extractedSet.has(reqName.toLowerCase())) {
-      matched.push(reqName);
+  for (const required of requiredKeywords || []) {
+    const name = (typeof required === 'string' ? required : required.name).trim();
+    if (resumeSkills.has(normalizeSkill(name).toLowerCase())) {
+      matched.push(name);
+      (resumeText.toLowerCase().includes(name.toLowerCase()) ? exactMatches : semanticMatches).push(name);
     } else {
-      missing.push(reqName);
+      missing.push(name);
     }
   }
 
-  const score = requiredKeywords.length > 0 ? (matched.length / requiredKeywords.length) : 1.0;
-
   return {
-    score: Number(Math.min(score, 1.0).toFixed(3)),
+    score: requiredKeywords?.length ? matched.length / requiredKeywords.length : 1,
     matchedSkills: matched,
+    exactMatches,
+    semanticMatches,
+    partialMatches: [],
     missingSkills: missing,
-    totalRequired: requiredKeywords.length,
+    totalRequired: requiredKeywords?.length || 0,
     totalMatched: matched.length
   };
 }
 
-/**
- * Compute Section Completeness Score Sc = Np / Nt
- */
 function calculateSectionCompletenessScore(sectionCompletenessRatio) {
-  return Number(Math.min(Math.max(sectionCompletenessRatio, 0.25), 1.0).toFixed(3));
+  return Number(Math.min(Math.max(sectionCompletenessRatio, 0.25), 1).toFixed(3));
 }
 
-/**
- * Master ATS Score aggregator
- */
 function computeATSScore(params) {
   const {
     extractedSkills = [],
     jobRequiredSkills = [],
-    semanticSimilarity = 0.5,
-    sectionCompletenessRatio = 0.75,
-    formattingScore = 0.75
+    semanticSimilarity = 0,
+    sectionCompletenessRatio = 0,
+    formattingScore = 0,
+    keywordAlignmentScore = 1,
+    resumeText = '',
+    responsibilityScore = null,
+    experienceProjectsScore = null
   } = params;
+  const keywordResult = calculateKeywordScore(extractedSkills, jobRequiredSkills, resumeText);
+  const skillScore = keywordResult.score;
+  const semanticScore = Math.min(Math.max(semanticSimilarity, 0), 1);
+  const structureScore = calculateSectionCompletenessScore(sectionCompletenessRatio) * 0.6
+    + Math.min(Math.max(formattingScore, 0), 1) * 0.3
+    + Math.min(Math.max(keywordAlignmentScore, 0), 1) * 0.1;
+  const experienceScore = experienceProjectsScore === null
+    ? semanticScore * 0.6 + calculateSectionCompletenessScore(sectionCompletenessRatio) * 0.4
+    : Math.min(Math.max(experienceProjectsScore, 0), 1);
 
-  // 1. Keyword Matching (Sk)
-  const keywordResult = calculateKeywordScore(extractedSkills, jobRequiredSkills);
-  const Sk = keywordResult.score;
+  const hasResponsibilities = Number.isFinite(responsibilityScore);
+  const weights = hasResponsibilities
+    ? { ...WEIGHTS }
+    : {
+        technicalSkills: 0.25 / 0.70,
+        semanticSimilarity: 0.20 / 0.70,
+        experienceProjects: 0.15 / 0.70,
+        resumeStructure: 0.10 / 0.70
+      };
+  const scores = {
+    responsibilityAlignment: hasResponsibilities ? Math.min(Math.max(responsibilityScore, 0), 1) : null,
+    technicalSkills: skillScore,
+    semanticSimilarity: semanticScore,
+    experienceProjects: experienceScore,
+    resumeStructure: structureScore
+  };
 
-  // 2. Semantic Similarity (Ss)
-  const Ss = Number(Math.min(Math.max(semanticSimilarity, 0), 1.0).toFixed(3));
-
-  // 3. Section Completeness (Sc)
-  const Sc = calculateSectionCompletenessScore(sectionCompletenessRatio);
-
-  // 4. Formatting & Readability (Sf)
-  const Sf = Number(Math.min(Math.max(formattingScore, 0), 1.0).toFixed(3));
-
-  // Weighted Calculation: ATS_score = alpha*Sk + beta*Ss + gamma*Sc + delta*Sf
-  const rawATSScore = (
-    WEIGHTS.ALPHA * Sk +
-    WEIGHTS.BETA  * Ss +
-    WEIGHTS.GAMMA * Sc +
-    WEIGHTS.DELTA * Sf
+  const weightedTotal = Object.entries(weights).reduce(
+    (total, [category, weight]) => total + scores[category] * weight,
+    0
   );
-
-  const finalATSScore = Number(rawATSScore.toFixed(3));
-  const finalPercentage = Math.round(finalATSScore * 100);
-
-  // Qualitative tier determination
-  let tier = "Needs Improvement";
-  let tierColor = "amber";
-  if (finalPercentage >= 85) {
-    tier = "ATS Compliant & Highly Competitive";
-    tierColor = "emerald";
-  } else if (finalPercentage >= 70) {
-    tier = "Good Match (Minor Tweaks Needed)";
-    tierColor = "blue";
-  } else if (finalPercentage >= 50) {
-    tier = "Average (Skill & Structure Gaps)";
-    tierColor = "yellow";
+  const percentage = Math.round(weightedTotal * 100);
+  let tier = 'Needs Improvement';
+  let tierColor = 'amber';
+  if (percentage >= 85) {
+    tier = 'ATS Compliant & Highly Competitive';
+    tierColor = 'emerald';
+  } else if (percentage >= 70) {
+    tier = 'Good Match (Minor Tweaks Needed)';
+    tierColor = 'blue';
+  } else if (percentage >= 50) {
+    tier = 'Average (Skill & Structure Gaps)';
+    tierColor = 'yellow';
   } else {
-    tier = "High Risk of ATS Rejection";
-    tierColor = "rose";
+    tier = 'High Risk of ATS Rejection';
+    tierColor = 'rose';
   }
 
+  const breakdown = {};
+  const labels = {
+    responsibilityAlignment: 'Job Responsibility Alignment',
+    technicalSkills: 'Technical Skills Matching',
+    semanticSimilarity: 'Semantic Similarity',
+    experienceProjects: 'Relevant Experience & Projects',
+    resumeStructure: 'Resume Keywords & Structure'
+  };
+  for (const [category, weight] of Object.entries(weights)) {
+    const score = scores[category];
+    breakdown[category] = {
+      label: labels[category],
+      rawScore: Number(score.toFixed(3)),
+      percentage: Math.round(score * 100),
+      weight: Number(weight.toFixed(4)),
+      weightedContribution: Number((score * weight).toFixed(3))
+    };
+  }
+  breakdown.technicalSkills.matchedCount = keywordResult.totalMatched;
+  breakdown.technicalSkills.totalRequired = keywordResult.totalRequired;
+  breakdown.technicalSkills.matched = keywordResult.matchedSkills;
+  breakdown.technicalSkills.exactMatches = keywordResult.exactMatches;
+  breakdown.technicalSkills.semanticMatches = keywordResult.semanticMatches;
+  breakdown.technicalSkills.partialMatches = keywordResult.partialMatches;
+  breakdown.technicalSkills.missing = keywordResult.missingSkills;
+
   return {
-    overallScore: finalATSScore,
-    percentage: finalPercentage,
+    overallScore: Number(weightedTotal.toFixed(3)),
+    percentage,
     tier,
     tierColor,
-    breakdown: {
-      keywordMatch: {
-        rawScore: Sk,
-        percentage: Math.round(Sk * 100),
-        weight: WEIGHTS.ALPHA,
-        weightedContribution: Number((WEIGHTS.ALPHA * Sk).toFixed(3)),
-        matchedCount: keywordResult.matchedSkills.length,
-        totalRequired: keywordResult.totalRequired,
-        matched: keywordResult.matchedSkills,
-        missing: keywordResult.missingSkills
-      },
-      semanticSimilarity: {
-        rawScore: Ss,
-        percentage: Math.round(Ss * 100),
-        weight: WEIGHTS.BETA,
-        weightedContribution: Number((WEIGHTS.BETA * Ss).toFixed(3))
-      },
-      sectionCompleteness: {
-        rawScore: Sc,
-        percentage: Math.round(Sc * 100),
-        weight: WEIGHTS.GAMMA,
-        weightedContribution: Number((WEIGHTS.GAMMA * Sc).toFixed(3))
-      },
-      formattingReadability: {
-        rawScore: Sf,
-        percentage: Math.round(Sf * 100),
-        weight: WEIGHTS.DELTA,
-        weightedContribution: Number((WEIGHTS.DELTA * Sf).toFixed(3))
-      }
-    },
-    weights: WEIGHTS
+    explanation: hasResponsibilities
+      ? 'Weighted across job responsibilities (30%), technical skills (25%), semantic similarity (20%), relevant experience and projects (15%), and resume structure (10%).'
+      : 'The optional responsibility weight was redistributed proportionally across technical skills, semantic similarity, relevant experience and projects, and resume structure.',
+    breakdown,
+    weights
   };
 }
 

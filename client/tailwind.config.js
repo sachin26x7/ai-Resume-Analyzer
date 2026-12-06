@@ -25,7 +25,6 @@ export default {
           soft: 'var(--brand-soft)',
           border: 'var(--brand-border)',
         },
-        teal: 'var(--accent-teal)',
         tone: {
           'success-text': 'var(--status-success-text)',
           'success-bg': 'var(--status-success-bg)',
@@ -39,8 +38,12 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'Geist', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace'],
+      },
+      fontWeight: {
+        bold: '600',
       },
       keyframes: {
         fadeIn: {
@@ -49,7 +52,7 @@ export default {
         },
       },
       animation: {
-        fadeIn: 'fadeIn 220ms ease-out',
+        fadeIn: 'fadeIn 200ms ease-out',
       },
     },
   },

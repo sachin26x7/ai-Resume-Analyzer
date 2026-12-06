@@ -121,13 +121,13 @@ export default function PersonalizedFeedbackDeck({ analysisResult }) {
                   </p>
                   <div className="p-3 rounded-lg bg-surface border border-line flex items-center justify-between gap-3">
                     <span className="text-[11px] font-mono leading-relaxed text-ink-secondary">
-                      "Engineered [System/Feature], reducing [Metric] by 35% through [Technology]."
+                      "Delivered [specific result] by [action] using [technology, if applicable]."
                     </span>
                     <button
                       type="button"
                       onClick={() =>
                         handleCopy(
-                          'Engineered [System/Feature], reducing [Metric] by 35% through [Technology].',
+                          'Delivered [specific result] by [action] using [technology, if applicable].',
                           `tmpl-${index}`
                         )
                       }

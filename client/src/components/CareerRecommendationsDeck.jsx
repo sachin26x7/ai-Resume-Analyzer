@@ -276,7 +276,7 @@ export default function CareerRecommendationsDeck({ analysisResult, liveJobs, ta
                           <CheckCircle2 className="w-3.5 h-3.5 text-accent-ink shrink-0" strokeWidth={2} title="Verified" aria-label="Verified company" />
                         )}
                         <span className="text-[11px] text-ink-muted inline-flex items-center gap-0.5 font-mono ml-auto shrink-0">
-                          <Star className="w-3 h-3 text-amber-500 fill-amber-500" aria-hidden="true" />
+                          <Star className="w-3 h-3 text-accent-ink fill-accent-ink" aria-hidden="true" />
                           <span>{job.companyRating || '4.3'}</span>
                         </span>
                       </div>

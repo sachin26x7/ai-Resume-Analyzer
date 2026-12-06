@@ -10,7 +10,7 @@ export function ThemeProvider({ children }) {
         return savedTheme;
       }
     } catch (e) {}
-    return 'light'; // Public-facing experience defaults to light mode
+    return 'light';
   });
 
   useEffect(() => {

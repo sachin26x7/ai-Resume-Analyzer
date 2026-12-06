@@ -2,7 +2,7 @@
 **/dist/
 
 # Local secrets — never commit these
-**/.env
+.env
 **/.env.local
 **/.env.*.local
 

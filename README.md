@@ -40,6 +40,18 @@ npm run dev:server   # starts backend on http://localhost:5000
 npm run dev:client   # starts frontend on http://localhost:5173
 ```
 
+## Job-specific analysis
+
+The analysis workspace accepts an optional job-responsibilities description (up to 12,000 characters). When supplied, it evaluates resume evidence for each responsibility and scores the resume across responsibility alignment (30%), technical skills (25%), semantic similarity (20%), relevant experience/projects (15%), and resume structure/keywords (10%). If omitted, the responsibility weight is redistributed proportionally across the remaining categories.
+
+Resume text can be pasted or uploaded as PDF, DOCX, or TXT (up to 10 MB). Gemini explanations and bullet rewrites use the resume as their source of candidate facts; add metrics or skills only when they are verifiable.
+
+Run the backend NLP checks with:
+
+```bash
+npm test --prefix server
+```
+
 ---
 
 ## ☁️ Deploying

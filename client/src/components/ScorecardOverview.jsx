@@ -18,49 +18,52 @@ export default function ScorecardOverview({ analysisResult, onOpenAuditModal }) 
     tierBadgeClass = 'bg-tone-warning-bg text-tone-warning-text border-tone-warning-border';
   }
 
-  const factors = [
+  const factorDetails = [
     {
-      title: 'Keyword Matching',
-      code: 'Sk',
-      weight: '30%',
-      percentage: breakdown?.keywordMatch?.percentage || 0,
-      meta: `${breakdown?.keywordMatch?.matched?.length || 0} matched skills`,
-      contribution: Number((breakdown?.keywordMatch?.weightedContribution || 0) * 100).toFixed(1),
+      key: 'responsibilityAlignment',
+      title: 'Job Responsibility Alignment',
+      meta: `${analysisResult.responsibilityMatch?.matchedCount || 0} of ${analysisResult.responsibilityMatch?.totalCount || 0} responsibilities matched`,
     },
     {
+      key: 'technicalSkills',
+      title: 'Technical Skills Matching',
+      meta: `${breakdown?.technicalSkills?.matched?.length || 0} matched skills`,
+    },
+    {
+      key: 'semanticSimilarity',
       title: 'Semantic Similarity',
-      code: 'Ss',
-      weight: '35%',
-      percentage: breakdown?.semanticSimilarity?.percentage || 0,
-      meta: 'Vector cosine alignment',
-      contribution: Number((breakdown?.semanticSimilarity?.weightedContribution || 0) * 100).toFixed(1),
+      meta: 'Contextual resume-to-role alignment',
     },
     {
-      title: 'Section Completeness',
-      code: 'Sc',
-      weight: '20%',
-      percentage: breakdown?.sectionCompleteness?.percentage || 0,
-      meta: 'Standard resume headers',
-      contribution: Number((breakdown?.sectionCompleteness?.weightedContribution || 0) * 100).toFixed(1),
+      key: 'experienceProjects',
+      title: 'Relevant Experience & Projects',
+      meta: 'Evidence and relevant sections',
     },
     {
-      title: 'Formatting & Readability',
-      code: 'Sf',
-      weight: '15%',
-      percentage: breakdown?.formattingReadability?.percentage || 0,
-      meta: 'Bullets & impact metrics',
-      contribution: Number((breakdown?.formattingReadability?.weightedContribution || 0) * 100).toFixed(1),
+      key: 'resumeStructure',
+      title: 'Resume Keywords & Structure',
+      meta: 'Resume sections and readability',
     },
-  ];
+  ].filter((factor) => breakdown[factor.key]);
+
+  const factors = factorDetails.map((factor) => ({
+    ...factor,
+    percentage: breakdown[factor.key].percentage,
+    weight: `${Math.round(breakdown[factor.key].weight * 100)}%`,
+    contribution: Number((breakdown[factor.key].weightedContribution || 0) * 100).toFixed(1),
+  }));
 
   return (
     <div className="space-y-4">
       {/* Candidate Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-line shadow-[var(--shadow-card)]">
-        <div className="min-w-0">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-10 h-10 rounded-lg bg-accent-soft border border-accent-border flex items-center justify-center text-accent-ink font-semibold text-sm shrink-0">
+            {candidate?.name?.trim()?.charAt(0)?.toUpperCase() || 'C'}
+          </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-semibold text-ink truncate">
+              <h3 className="text-base font-semibold text-ink truncate m-0">
                 {candidate?.name || 'Candidate Evaluation'}
               </h3>
               {targetJob?.title && (
@@ -82,7 +85,7 @@ export default function ScorecardOverview({ analysisResult, onOpenAuditModal }) 
         <button
           type="button"
           onClick={onOpenAuditModal}
-          className="px-4 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors shrink-0"
+          className="px-4 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shrink-0"
         >
           <Printer className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
           <span>Export ATS Audit Report</span>
@@ -93,8 +96,8 @@ export default function ScorecardOverview({ analysisResult, onOpenAuditModal }) 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Radial ATS Score Gauge */}
         <div className="lg:col-span-4 bg-card p-6 rounded-xl border border-line flex flex-col items-center justify-center text-center shadow-[var(--shadow-card)]">
-          <div className="text-[11px] font-semibold text-ink-secondary uppercase tracking-wider mb-3 flex items-center gap-1.5">
-            <span>Aggregate ATS Score</span>
+          <div className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-3">
+            Aggregate ATS Score
           </div>
 
           <div className="relative w-40 h-40 my-1 flex items-center justify-center">
@@ -117,13 +120,13 @@ export default function ScorecardOverview({ analysisResult, onOpenAuditModal }) 
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
                 fill="transparent"
-                style={{ transition: 'stroke-dashoffset 800ms ease, stroke 300ms ease' }}
+                style={{ transition: 'stroke-dashoffset 700ms ease, stroke 250ms ease' }}
               />
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-4xl font-semibold text-ink tracking-tight tabular-nums">
-                {percentage}<span className="text-lg text-ink-secondary">%</span>
+              <span className="text-4xl font-bold text-ink tracking-tight tabular-nums">
+                {percentage}<span className="text-lg text-ink-secondary font-medium">%</span>
               </span>
               <span className="text-[11px] font-mono text-ink-muted mt-0.5">
                 {(atsScore.overallScore * 10).toFixed(1)} / 10.0
@@ -133,44 +136,46 @@ export default function ScorecardOverview({ analysisResult, onOpenAuditModal }) 
 
           <div className={`mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border ${tierBadgeClass}`}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: ringColor }} />
-            <span>{atsScore.tier} Candidate</span>
+            <span>{atsScore.tier}</span>
           </div>
 
-          <p className="text-[11px] text-ink-muted mt-3 max-w-[260px] leading-relaxed">
-            Weighted score: 30% Keyword, 35% Semantic, 20% Structure, 15% Formatting.
+          <p className="text-[11.5px] text-ink-muted mt-3 max-w-[270px] leading-relaxed mb-0">
+            {atsScore.explanation}
           </p>
         </div>
 
-        {/* 4-Factor Breakdown */}
-        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Weighted ATS Criteria Breakdown */}
+        <div className="lg:col-span-8 bg-card p-5 sm:p-6 rounded-xl border border-line shadow-[var(--shadow-card)]">
+          <div className="score-breakdown-heading">
+            <h4>Score Breakdown</h4>
+            <span>Weighted contribution</span>
+          </div>
           {factors.map((factor) => (
-            <div
-              key={factor.code}
-              className="bg-card p-5 rounded-xl border border-line shadow-[var(--shadow-card)] flex flex-col justify-between gap-4"
-            >
-              <div className="flex items-start justify-between gap-3">
+            <div key={factor.key} className="score-factor-row">
+              <div className="score-factor-meta">
                 <div>
                   <h4 className="text-sm font-semibold text-ink leading-tight">
-                    {factor.title} <span className="text-ink-muted font-mono text-xs">({factor.code})</span>
+                    {factor.title}
                   </h4>
-                  <span className="text-[11px] text-ink-muted">Weight: {factor.weight}</span>
+                  <span className="text-xs text-ink-muted">{factor.meta}</span>
                 </div>
-                <span className="text-base font-semibold font-mono text-ink tabular-nums">
-                  {factor.percentage}%
-                </span>
+                <span className="score-factor-value">{factor.percentage}%</span>
               </div>
 
-              <div className="space-y-2">
-                <div className="w-full bg-surface rounded-full h-2 overflow-hidden border border-line">
-                  <div
-                    className="bg-accent h-full rounded-full transition-all duration-500"
-                    style={{ width: `${factor.percentage}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-xs text-ink-secondary">
-                  <span>{factor.meta}</span>
-                  <span className="font-mono font-medium text-accent-ink">+{factor.contribution} pts</span>
-                </div>
+              <div
+                className="score-factor-track"
+                role="progressbar"
+                aria-label={`${factor.title} score`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={factor.percentage}
+              >
+                <span style={{ width: `${factor.percentage}%` }} />
+              </div>
+
+              <div className="score-factor-contribution">
+                <span>Weight {factor.weight}</span>
+                <span>+{factor.contribution} pts</span>
               </div>
             </div>
           ))}

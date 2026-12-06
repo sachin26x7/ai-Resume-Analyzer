@@ -34,6 +34,21 @@ export default function AuditReportModal({ analysisResult, onClose }) {
   } = analysisResult;
 
   const breakdown = atsScore.breakdown || {};
+  const scoreFactors = [
+    'responsibilityAlignment',
+    'technicalSkills',
+    'semanticSimilarity',
+    'experienceProjects',
+    'resumeStructure'
+  ].filter(key => breakdown[key]).map(key => ({
+    label: `${breakdown[key].label} (${Math.round(breakdown[key].weight * 100)}%)`,
+    val: breakdown[key].percentage,
+    sub: key === 'technicalSkills'
+      ? `${breakdown[key].matched?.length || 0} skills`
+      : key === 'responsibilityAlignment'
+        ? `${analysisResult.responsibilityMatch?.matchedCount || 0} responsibilities matched`
+        : 'Weighted evidence score'
+  }));
   const candidateName =
     candidate?.name && candidate.name.trim().length > 1 ? candidate.name.trim() : 'Candidate Profile';
   const candidateEmail = candidate?.email || null;
@@ -90,7 +105,7 @@ export default function AuditReportModal({ analysisResult, onClose }) {
               margin: 0;
               padding: 12mm;
               background: #ffffff !important;
-              color: #0f172a !important;
+              color: #202923 !important;
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
@@ -100,7 +115,7 @@ export default function AuditReportModal({ analysisResult, onClose }) {
               border: none !important;
               padding: 0 !important;
               background: #ffffff !important;
-              color: #0f172a !important;
+              color: #202923 !important;
               box-sizing: border-box !important;
             }
           </style>
@@ -246,19 +261,14 @@ export default function AuditReportModal({ analysisResult, onClose }) {
             </div>
           </div>
 
-          {/* 3. 4-Factor Breakdown */}
+          {/* 3. Weighted ATS Breakdown */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-semibold text-ink uppercase tracking-wider m-0">
               Multi-Factor ATS Scoring
             </h3>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: 'Keyword Match (30%)', val: breakdown?.keywordMatch?.percentage || 0, sub: `${breakdown?.keywordMatch?.matched?.length || 0} skills` },
-                { label: 'Semantic Vector (35%)', val: breakdown?.semanticSimilarity?.percentage || 0, sub: 'Cosine match' },
-                { label: 'Structure (20%)', val: breakdown?.sectionCompleteness?.percentage || 0, sub: 'Headers checked' },
-                { label: 'Formatting (15%)', val: breakdown?.formattingReadability?.percentage || 0, sub: 'Metrics & clarity' },
-              ].map((item) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {scoreFactors.map((item) => (
                 <div key={item.label} className="p-3.5 rounded-xl bg-surface border border-line text-center space-y-1">
                   <div className="text-[11px] text-ink-secondary font-medium">{item.label}</div>
                   <span className="text-2xl font-semibold text-ink font-mono block leading-tight tabular-nums">

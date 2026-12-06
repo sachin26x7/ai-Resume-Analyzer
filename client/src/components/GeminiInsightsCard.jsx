@@ -20,6 +20,7 @@ export default function GeminiInsightsCard({ geminiInsights }) {
     recruiterHiringVerdict = 'Strong Contender',
     keyStrengths = [],
     criticalWeaknesses = [],
+    jobSpecificRecommendations = [],
     rewrittenBulletPoints = [],
   } = geminiInsights;
 
@@ -39,7 +40,7 @@ export default function GeminiInsightsCard({ geminiInsights }) {
             AI Resume Critique &amp; Bullet Optimization
           </h3>
           <p className="text-xs text-ink-secondary">
-            Executive recruiter evaluation paired with measurable bullet-point rewrites.
+            Recruiter context and grounded bullet-point rewrites from your resume.
           </p>
         </div>
 
@@ -93,12 +94,27 @@ export default function GeminiInsightsCard({ geminiInsights }) {
         </div>
       </div>
 
+      {jobSpecificRecommendations.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line space-y-3">
+          <h4 className="text-xs font-semibold text-ink uppercase tracking-wide m-0">
+            Job-specific recommendations
+          </h4>
+          <ul className="space-y-2 m-0 pl-4 list-disc">
+            {jobSpecificRecommendations.map((item, index) => (
+              <li key={index} className="text-xs sm:text-[13px] text-ink-secondary leading-relaxed">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Rewritten Bullet Points */}
       {rewrittenBulletPoints.length > 0 && (
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-xs font-semibold text-ink uppercase tracking-wide">
-              Rewritten Impact Bullets (XYZ Formula)
+              Evidence-Based Resume Bullet Rewrites
             </h4>
             <span className="text-[11px] text-ink-muted font-medium">1-click copy</span>
           </div>

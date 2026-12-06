@@ -18,6 +18,7 @@ if (![process.env.GEMINI_API_KEY, process.env.GOOGLE_GENAI_API_KEY, process.env.
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+app.use(express.json({ limit: '1mb' }));
 const allowedOrigins = [
   process.env.CLIENT_URL,
   'http://localhost:5173',

@@ -11,17 +11,17 @@ import {
 const DIFFICULTY_STYLES = {
   Beginner: {
     pill: 'bg-tone-success-bg text-tone-success-text border-tone-success-border',
-    bar: 'bg-emerald-500',
+    bar: 'bg-accent',
     width: 'w-1/3',
   },
   Intermediate: {
     pill: 'bg-tone-warning-bg text-tone-warning-text border-tone-warning-border',
-    bar: 'bg-amber-500',
+    bar: 'bg-accent',
     width: 'w-2/3',
   },
   Advanced: {
     pill: 'bg-tone-error-bg text-tone-error-text border-tone-error-border',
-    bar: 'bg-red-500',
+    bar: 'bg-accent',
     width: 'w-full',
   },
 };

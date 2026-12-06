@@ -12,7 +12,7 @@ function generatePersonalizedFeedback(params) {
   } = params;
 
   const recommendations = [];
-  const missingSkills = atsResult.breakdown.keywordMatch.missing || [];
+  const missingSkills = atsResult.breakdown.technicalSkills.missing || [];
   const formatting = resumeParsed.formatting;
   const sections = resumeParsed.detectedSectionsList;
 
@@ -20,7 +20,7 @@ function generatePersonalizedFeedback(params) {
   if (missingSkills.length > 0) {
     const topMissing = missingSkills.slice(0, 6);
     const scoreImpact = Math.round(
-      (atsResult.weights.ALPHA * (missingSkills.length / Math.max(jobRequiredSkills.length, 1))) * 100
+      (atsResult.weights.technicalSkills * (missingSkills.length / Math.max(jobRequiredSkills.length, 1))) * 100
     );
 
     recommendations.push({
@@ -33,8 +33,8 @@ function generatePersonalizedFeedback(params) {
       impact: `+${scoreImpact}% potential ATS boost`,
       description: `Your resume is missing ${missingSkills.length} key skills that recruiters and ATS systems are actively scanning for in ${jobTitle} roles. ATS platforms often auto-filter candidates whose resumes lack these exact keywords — even if you have the experience. Each missing skill can cost you a shortlist opportunity.`,
       actionItems: [
-        ...topMissing.map(skill => `Add "${skill}" — include it in your Skills section and reinforce it with a bullet point showing where you applied it`),
-        `Scan the job description for exact phrasing (e.g., "REST APIs" vs "RESTful APIs") and mirror it precisely in your resume`,
+        ...topMissing.map(skill => `If you have hands-on experience with "${skill}", add it to your Skills section and support it with a truthful example; otherwise prioritize learning it`),
+        `Use the job description's exact terminology only where it accurately describes your existing experience`,
         `Prioritize skills that appear more than once in the JD — those are the non-negotiables for the role`
       ],
       chips: topMissing
@@ -54,16 +54,16 @@ function generatePersonalizedFeedback(params) {
       impact: `+15-25% ATS semantic boost`,
       description: `Your contextual similarity score is ${atsResult.breakdown.semanticSimilarity.percentage}%, which means your resume's language doesn't closely mirror how modern ${jobTitle} job descriptions are written. Modern ATS systems use NLP to measure how well your experience narratives align — not just keyword counts. Generic descriptions like "worked on projects" score significantly lower than results-driven language.`,
       actionItems: [
-        `Apply the Google XYZ Formula to every bullet: "Accomplished [X] as measured by [Y] by doing [Z]" — e.g., "Reduced API latency by 40% by implementing Redis caching across 3 microservices"`,
+        `Use a truthful result-focused structure: "Delivered [specific result] by [action]" and fill each placeholder only with verifiable details`,
         `Replace weak openers (Responsible for, Helped, Worked on) with high-impact action verbs: Engineered, Architected, Automated, Optimized, Spearheaded, Deployed`,
-        `Quantify scale and impact in every bullet — include user counts, latency figures, team size, revenue impact, or deployment frequency`,
+        `Add user counts, latency figures, team size, or other measures only when they are documented and accurate`,
         `Mirror the exact phrasing from the job description in your Experience section, especially in the first 2 bullets of each role`
       ]
     });
   }
 
   // Section Completeness Check
-  if (atsResult.breakdown.sectionCompleteness.rawScore < 1.0) {
+  if (atsResult.breakdown.resumeStructure.rawScore < 0.75) {
     const expectedSections = ['Skills', 'Experience', 'Education', 'Projects'];
     const missingSections = expectedSections.filter(
       s => !sections.some(sec => sec.toLowerCase().includes(s.toLowerCase()))
@@ -77,7 +77,7 @@ function generatePersonalizedFeedback(params) {
         priority: 'MEDIUM',
         priorityRank: 3,
         title: `Add Standard Section Headers: ${missingSections.join(', ')}`,
-        impact: `+${Math.round(atsResult.weights.GAMMA * (missingSections.length / 4) * 100)}% completeness boost`,
+        impact: `+${Math.round(atsResult.weights.resumeStructure * (missingSections.length / 4) * 100)}% completeness boost`,
         description: `ATS parsers categorize your background by scanning for standard section headings. Missing sections like "${missingSections.join('", "')}" can cause your resume to be parsed incorrectly — burying valuable experience or making it invisible to filters. Many ATS systems will outright reject resumes that fail section detection thresholds.`,
         actionItems: [
           ...missingSections.map(sec => `Add a clearly labelled "${sec}" section — use a standard heading in plain text (not inside a table, text box, or image)`),

@@ -6,17 +6,18 @@
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 
 
-export async function analyzeResumeApi(resumeText, targetJobTitle, targetJobDescription, jobRequiredSkills, preferences) {
+export async function analyzeResumeApi(resumeText, targetJobTitle, targetJobDescription, jobRequiredSkills, preferences, jobResponsibilities = '') {
   return analyzeResume({
     resumeText,
     targetJobTitle,
     targetJobDescription,
     jobRequiredSkills,
-    preferences
+    preferences,
+    jobResponsibilities
   });
 }
 
-export async function analyzeResumeFileApi(file, targetJobTitle, targetJobDescription, jobRequiredSkills, preferences, resumeText = '') {
+export async function analyzeResumeFileApi(file, targetJobTitle, targetJobDescription, jobRequiredSkills, preferences, resumeText = '', jobResponsibilities = '') {
   const formData = new FormData();
   if (file) formData.append('resumeFile', file);
   if (resumeText) formData.append('resumeText', resumeText);
@@ -24,6 +25,7 @@ export async function analyzeResumeFileApi(file, targetJobTitle, targetJobDescri
   if (targetJobDescription) formData.append('targetJobDescription', targetJobDescription);
   if (jobRequiredSkills) formData.append('jobRequiredSkills', JSON.stringify(jobRequiredSkills));
   if (preferences) formData.append('preferences', JSON.stringify(preferences));
+  formData.append('jobResponsibilities', jobResponsibilities);
   return analyzeResume(formData);
 }
 
