@@ -33,8 +33,6 @@ export default function UploadAnalysisPanel({
   setSelectedFile,
   targetJobTitle,
   setTargetJobTitle,
-  targetJobDescription,
-  setTargetJobDescription,
   jobResponsibilities,
   setJobResponsibilities,
   jobRequiredSkills,
@@ -44,7 +42,6 @@ export default function UploadAnalysisPanel({
 }) {
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'text'
   const [newSkillInput, setNewSkillInput] = useState('');
-  const [newResponsibilityInput, setNewResponsibilityInput] = useState('');
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
   const [fileError, setFileError] = useState(null);
   const [textError, setTextError] = useState(null);
@@ -171,7 +168,6 @@ export default function UploadAnalysisPanel({
     if (idx >= 0 && idx < PRESET_ROLES.length) {
       const preset = PRESET_ROLES[idx];
       setTargetJobTitle(preset.title);
-      setTargetJobDescription(preset.description);
       setJobRequiredSkills([...preset.requiredSkills]);
     }
   };
@@ -203,15 +199,6 @@ export default function UploadAnalysisPanel({
       e.preventDefault();
       handleAddSkill();
     }
-  };
-
-  const handleAddResponsibilityLine = () => {
-    const line = newResponsibilityInput.trim();
-    if (!line) return;
-    const prefix = jobResponsibilities.trim() ? `${jobResponsibilities.trim()}\n` : '';
-    const formatted = line.startsWith('•') || line.startsWith('-') ? line : `• ${line}`;
-    setJobResponsibilities(`${prefix}${formatted}`.slice(0, 12000));
-    setNewResponsibilityInput('');
   };
 
   const handleSubmit = (e) => {
@@ -252,7 +239,6 @@ export default function UploadAnalysisPanel({
     setResumeText('');
     setTextError(null);
     setRoleError(null);
-    setNewResponsibilityInput('');
     onClearAnalysisError?.();
     handleSelectPreset(0);
     setJobResponsibilities('');
@@ -266,7 +252,7 @@ export default function UploadAnalysisPanel({
 
   const steps = [
     { title: 'Upload', compactTitle: 'Upload' },
-    { title: 'Job description', compactTitle: 'Job details' },
+    { title: 'Target role', compactTitle: 'Target role' },
     { title: 'Results', compactTitle: 'Results' },
   ];
 
@@ -574,31 +560,6 @@ export default function UploadAnalysisPanel({
                 className="w-full rounded-lg p-3 text-xs leading-relaxed bg-field text-ink border border-line resize-y"
               />
 
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newResponsibilityInput}
-                  onChange={(e) => setNewResponsibilityInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddResponsibilityLine();
-                    }
-                  }}
-                  placeholder="Add a responsibility bullet..."
-                  aria-label="Add a job responsibility line"
-                  className="flex-1 min-w-0 rounded-lg px-3 py-1.5 text-xs bg-field text-ink border border-line"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddResponsibilityLine}
-                  disabled={!newResponsibilityInput.trim()}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-card hover:bg-elevated text-ink border border-line transition-colors shrink-0 disabled:opacity-45 disabled:pointer-events-none"
-                >
-                  Add line
-                </button>
-              </div>
-
               <div className="flex items-center justify-between text-[11px] text-ink-muted">
                 <span>Optional, recommended for 30% responsibility scoring</span>
                 <span className="font-mono tabular-nums">
@@ -674,23 +635,6 @@ export default function UploadAnalysisPanel({
                   {roleError}
                 </p>
               )}
-
-              <div className="space-y-1.5">
-                <label htmlFor="job-description-input" className="text-xs font-medium text-ink-secondary block">
-                  Job description
-                </label>
-                <textarea
-                  id="job-description-input"
-                  rows={3}
-                  value={targetJobDescription}
-                  onChange={(e) => setTargetJobDescription(e.target.value)}
-                  placeholder="Paste the job posting or describe the role's scope, qualifications, and expectations..."
-                  className="w-full rounded-lg px-3 py-2 text-xs leading-relaxed bg-field text-ink border border-line resize-y"
-                />
-                <p className="text-[11px] text-ink-muted m-0">
-                  Optional role context. Add day-to-day duties in Job Responsibilities below.
-                </p>
-              </div>
 
               {/* Custom Skill Entry */}
               <div className="space-y-2">

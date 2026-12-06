@@ -102,9 +102,6 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [resumeText, setResumeText] = useState('');
   const [targetJobTitle, setTargetJobTitle] = useState('Full Stack MERN Developer');
-  const [targetJobDescription, setTargetJobDescription] = useState(
-    'Builds responsive web applications using React.js and Node.js with MongoDB data pipelines and RESTful microservices.'
-  );
   const [jobResponsibilities, setJobResponsibilities] = useState('');
   const [jobRequiredSkills, setJobRequiredSkills] = useState([
     'React.js', 'Node.js', 'Express.js', 'MongoDB', 'JavaScript', 'TypeScript', 'RESTful APIs', 'HTML5', 'CSS3', 'Git & Version Control'
@@ -213,7 +210,7 @@ export default function App() {
           result = await analyzeResumeFileApi(
             selectedFile,
             targetJobTitle,
-            targetJobDescription,
+            '',
             jobRequiredSkills,
             preferences,
             textToAnalyze,
@@ -230,7 +227,7 @@ export default function App() {
           result = analyzeResumeClient(
             textToAnalyze,
             targetJobTitle,
-            targetJobDescription,
+            '',
             jobRequiredSkills,
             preferences,
             jobResponsibilities
@@ -241,7 +238,7 @@ export default function App() {
           result = await analyzeResumeApi(
             textToAnalyze,
             targetJobTitle,
-            targetJobDescription,
+            '',
             jobRequiredSkills,
             preferences,
             jobResponsibilities
@@ -252,7 +249,7 @@ export default function App() {
           result = analyzeResumeClient(
             textToAnalyze,
             targetJobTitle,
-            targetJobDescription,
+            '',
             jobRequiredSkills,
             preferences,
             jobResponsibilities
@@ -302,9 +299,6 @@ export default function App() {
     }
     if (historyItem.targetJob?.title) {
       setTargetJobTitle(historyItem.targetJob.title);
-    }
-    if (historyItem.targetJob?.description) {
-      setTargetJobDescription(historyItem.targetJob.description);
     }
     setJobResponsibilities(historyItem.targetJob?.responsibilities || '');
     if (historyItem.targetJob?.requiredSkills && Array.isArray(historyItem.targetJob.requiredSkills)) {
@@ -469,8 +463,6 @@ export default function App() {
               setSelectedFile={setSelectedFile}
               targetJobTitle={targetJobTitle}
               setTargetJobTitle={setTargetJobTitle}
-              targetJobDescription={targetJobDescription}
-              setTargetJobDescription={setTargetJobDescription}
               jobResponsibilities={jobResponsibilities}
               setJobResponsibilities={setJobResponsibilities}
               jobRequiredSkills={jobRequiredSkills}
